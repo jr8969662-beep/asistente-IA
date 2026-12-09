@@ -1,7 +1,7 @@
 // Guarda la app en el celular para que funcione sin internet.
 // Cuando cambies algo en la página, subí el número de versión (v1 -> v2).
-const CACHE = 'grooming-salta-v1';
-const ARCHIVOS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'grooming-salta-v4';
+const ARCHIVOS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './three.min.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
