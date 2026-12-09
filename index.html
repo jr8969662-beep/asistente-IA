@@ -145,7 +145,7 @@ try{
     modelPixelRatio:Math.min(devicePixelRatio,innerWidth<700?1.5:1.75)
   });
   await head.showAvatar({url:AVATAR.url,body:AVATAR.body,avatarMood:'happy',lipsyncLang:'es'},
-    ev=>{if(ev.lengthComputable)carg.textContent='Cargando a Leo… '+Math.round(ev.loaded/ev.total*100)+'%'});
+    ev=>{if(ev.lengthComputable)carg.textContent='Cargando a Leo… '+Math.min(99,Math.round(ev.loaded/ev.total*100))+'%'});
   carg.style.display='none';document.body.classList.remove('sin3d');
   if(AVATAR.auricular){try{ponerAuricular()}catch(e){console.warn('Auricular',e)}}
   A.ok=true;
@@ -313,7 +313,7 @@ function mensajeUsuario(txt){
 }
 async function escribiendo(ms){
   const ty=el('div','typing');ty.innerHTML='<i></i><i></i><i></i>';msgs.append(ty);abajo();estado.textContent='escribiendo…';
-  await espera(ms);ty.remove();
+  await espera(ms);ty.remove();estado.textContent='Guía ante grooming · en línea';
 }
 function burbuja(n){
   const m=el('div','m in'+(n.a?' alerta':''));

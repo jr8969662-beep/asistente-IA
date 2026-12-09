@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que funcione sin internet.
 // Cuando cambies algo en la página, subí el número de versión (v1 -> v2).
-const CACHE = 'grooming-salta-v7';
+const CACHE = 'grooming-salta-v8';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -46,7 +46,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then(r => {
         const copia = r.clone();
         caches.open(CACHE).then(c => c.put(e.request, copia));
