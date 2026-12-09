@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que funcione sin internet.
 // Cuando cambies algo en la página, subí el número de versión (v1 -> v2).
-const CACHE = 'grooming-salta-v6';
+const CACHE = 'grooming-salta-v7';
 const ARCHIVOS = [
   './',
   './index.html',

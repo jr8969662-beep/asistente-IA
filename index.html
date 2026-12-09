@@ -140,7 +140,7 @@ try{
   head=new TalkingHead(stage,{
     ttsEndpoint:null,lipsyncModules:['es'],lipsyncLang:'es',
     cameraView:new URLSearchParams(location.search).get('vista')||'upper',cameraRotateEnable:false,cameraDistance:+(new URLSearchParams(location.search).get('cd')||-.35),cameraY:+(new URLSearchParams(location.search).get('cy')||0),cameraZoomEnable:false,cameraPanEnable:false,
-    avatarMood:'happy',avatarIdleEyeContact:.6,avatarSpeakingEyeContact:.8,
+    avatarMood:'happy',avatarIdleEyeContact:.6,avatarSpeakingEyeContact:.8,avatarIdleHeadMove:.4,avatarSpeakingHeadMove:.45,
     lightAmbientIntensity:2.2,lightDirectIntensity:25,modelFPS:60,
     modelPixelRatio:Math.min(devicePixelRatio,innerWidth<700?1.5:1.75)
   });
@@ -219,7 +219,9 @@ A.stop=()=>{try{head.stopSpeaking()}catch(e){}};
 A.mood=m=>{try{head.setMood(m==='seria'?'neutral':'happy')}catch(e){}};
 A.saludo=()=>{try{head.playGesture('handup',2.5)}catch(e){}};
 A.desbloquear=()=>{try{head.audioCtx.resume()}catch(e){}};
-stage.addEventListener('pointermove',e=>{if(A.ok&&!head.isSpeaking)head.lookAt(e.clientX,e.clientY,600)},{passive:true});
+// Mirada: como máximo una orden cada 1,2 s y solo si está quieto (muchas órdenes seguidas lo hacían ver cortado)
+let ultimaMirada=0;
+stage.addEventListener('pointerdown',e=>{const now=performance.now();if(A.ok&&!head.isSpeaking&&now-ultimaMirada>1200){ultimaMirada=now;head.lookAt(e.clientX,e.clientY,900)}},{passive:true});
 </script>
 
 
