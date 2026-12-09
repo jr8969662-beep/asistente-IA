@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asistente Grooming Salta</title>
+<meta name="description" content="Asistente guiado para saber qué hacer ante un caso de grooming en Salta: pasos, pruebas, denuncia y teléfonos de ayuda.">
+<meta name="theme-color" content="#0f4c5c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f9f9,#0d1a1d);--card:light-dark(#fff,#132529);--ink:light-dark(#10282d,#e6f0f1);--soft:light-dark(#4f666b,#9fb5b9);--line:light-dark(#dbe5e6,#22393e);--deep:light-dark(#0f4c5c,#5fb3c4);--deepbg:light-dark(#e3f0f2,#173a42);--alert:#b93a28;--alertbg:light-dark(#fdebe7,#3a1e1a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.15;text-wrap:balance;margin:0}
+button,a.btn{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.sos{position:sticky;top:0;z-index:5;background:var(--alert);color:#fff;padding:8px max(4vw,12px);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:15px}
+.sos a{color:#fff;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:999px;white-space:nowrap}
+.sos .exit{margin-left:auto;border:2px solid #fff;background:transparent;color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
+
+header{max-width:760px;margin:0 auto;padding:24px max(4vw,16px) 6px}
+header h1{font-size:clamp(24px,5vw,34px);color:var(--deep)}
+header p{margin:6px 0 0;color:var(--soft);font-size:15px}
+
+main{max-width:760px;margin:0 auto;padding:12px max(4vw,16px) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,28px);box-shadow:0 10px 30px -20px rgba(15,76,92,.4);animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card.alerta{border:2px solid var(--alert)}
+.card h2{font-size:clamp(21px,4vw,27px);margin-bottom:10px}
+.card.alerta h2{color:var(--alert)}
+.intro{margin:0 0 14px}
+ol.steps{margin:0 0 16px;padding:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-top:1px solid var(--line)}
+ol.steps li:first-child{border-top:0}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:9px;width:32px;height:32px;border-radius:50%;background:var(--deepbg);color:var(--deep);font-weight:700;display:grid;place-items:center;font-size:15px}
+.card.alerta ol.steps li::before{background:var(--alertbg);color:var(--alert)}
+.box{background:var(--deepbg);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:15px}
+.opts{display:grid;gap:10px;margin-top:6px}
+.opt{display:block;width:100%;text-align:left;min-height:52px;padding:12px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;text-decoration:none}
+.opt:hover{border-color:var(--deep)}
+.opt.main{background:var(--deep);border-color:var(--deep);color:var(--card)}
+.opt.red{background:var(--alert);border-color:var(--alert);color:#fff}
+.nav{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.nav button{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--soft)}
+footer{max-width:760px;margin:0 auto;padding:0 max(4vw,16px) 32px;font-size:13px;color:var(--soft)}
+footer p{margin:4px 0}
+</style>
+</head>
+<body>
+
+<div class="sos" role="region" aria-label="Emergencias">
+  <span>¿Peligro ahora?</span>
+  <a href="tel:911">Llamá al 911</a>
+  <a href="tel:102">Línea 102</a>
+  <button class="exit" id="salir" type="button" title="Sale rápido de esta página">Salir rápido ✕</button>
+</div>
+
+<header>
+  <h1>¿Qué hago ante un caso de grooming?</h1>
+  <p>Respondé con los botones y te mostramos los pasos. No pedimos nombres ni datos, y nada de lo que toques se guarda.</p>
+</header>
+
+<main id="app" aria-live="polite"></main>
+
+<footer>
+  <p>Grooming: cuando un adulto contacta a un menor por internet para obtener material sexual o un encuentro. Es delito en Argentina (Ley 26.904, art. 131 del Código Penal).</p>
+  <p>Esta guía orienta y no reemplaza la denuncia ni la ayuda de profesionales.</p>
+</footer>
+
+<script>
+{
+// Cada pantalla: t = título, p = texto, s = pasos, box = recuadro, a = alerta, go = botones [texto, destino, estilo]
+const N={
+inicio:{t:'Primero: ¿hay un peligro ahora mismo?',p:'Por ejemplo: quedaron en encontrarse, el adulto está cerca o sabe dónde vive el chico, o hay amenazas de hacerle daño.',go:[['Sí, hay peligro ahora','emergencia','red'],['No, pero quiero orientación','perfil','main']]},
+
+emergencia:{a:1,t:'Llamá al 911 ahora',s:['Llamá al 911 y contá que se trata de un menor en riesgo por un contacto de internet.','Si hay un encuentro acordado, que el chico no vaya. Quedate con él o ella.','No borres nada del celular ni de la computadora: son pruebas.','No le avises al adulto que vas a llamar a la policía.'],go:[['Llamar al 911','tel:911','red'],['Ver cómo guardar las pruebas','pruebas']]},
+
+perfil:{t:'¿Quién está usando esta guía?',go:[['Soy adulto o adulta (familia, docente, referente)','adulto','main'],['Soy chico, chica o adolescente','joven','main']]},
+
+// ---------- ADULTOS ----------
+adulto:{t:'¿Qué está pasando?',p:'Elegí lo que más se parece a tu situación.',go:[['Encontré mensajes o contactos raros','a_sospecha'],['Le pidieron fotos o videos, o ya mandó','a_fotos'],['Lo amenazan o le piden algo a cambio de no publicar imágenes','a_extorsion'],['Quiere encontrarse con alguien que conoció por internet','a_encuentro'],['Quiero hacer la denuncia','denuncia'],['Quiero prevenir y saber las señales','prevencion']]},
+
+a_sospecha:{t:'Encontraste algo sospechoso',p:'Un adulto que halaga mucho, pide secreto, hace regalos o quiere pasar a una app privada son señales típicas de grooming.',s:['Mantené la calma. Tu reacción va a definir si el chico te sigue contando.','No borres los chats ni la cuenta, y no le respondas al adulto haciéndote pasar por el chico.','Guardá las pruebas: capturas con usuario, fecha y hora.','Hablá con tu hijo o alumno sin retarlo: la culpa nunca es del chico.','Hacé la denuncia, aunque no estés seguro. La investigación la hace la autoridad.'],go:[['Cómo guardar las pruebas','pruebas','main'],['Cómo hablar con el chico','a_hablar'],['Cómo hacer la denuncia','denuncia']]},
+
+a_fotos:{t:'Le pidieron imágenes o ya las mandó',s:['Que no mande nada más y deje de responder.','No borres los chats: guardá capturas del pedido, el usuario y la fecha.','No descargues, reenvíes ni muestres las imágenes del chico a nadie, ni siquiera como prueba. Eso lo hace la policía o la fiscalía.','Contenelo: mandar una foto bajo presión o engaño no lo convierte en culpable.','Hacé la denuncia lo antes posible.'],box:'Si las imágenes ya se publicaron, se puede pedir a las redes sociales que las bajen usando sus opciones de "Denunciar". Hacelo después de guardar las pruebas.',go:[['Cómo guardar las pruebas','pruebas','main'],['Cómo hacer la denuncia','denuncia'],['Cómo hablar con el chico','a_hablar']]},
+
+a_extorsion:{a:1,t:'Lo están extorsionando',p:'Amenazar con publicar imágenes para conseguir más fotos, dinero o un encuentro se llama sextorsión, y es un delito grave.',s:['No paguen ni manden nada más: el extorsionador casi siempre pide más.','No negocien ni respondan.','Guarden todo: capturas de las amenazas, usuario, números y alias de pago si los dio.','Recién después de guardar todo, bloqueen y denuncien la cuenta en la red social.','Hagan la denuncia hoy mismo. Si hay amenazas de daño físico, llamen al 911.'],go:[['Cómo guardar las pruebas','pruebas','main'],['Cómo hacer la denuncia','denuncia'],['Llamar al 911','tel:911','red']]},
+
+a_encuentro:{a:1,t:'Quiere encontrarse con alguien de internet',s:['No permitas el encuentro.','Si ya está acordado para hoy o el chico salió hacia ahí, llamá al 911.','Guardá los chats donde se arregla el encuentro: lugar, hora y usuario.','No vayas vos al lugar a enfrentar al adulto: dejá que actúe la policía.','Hacé la denuncia con todo lo que guardaste.'],go:[['Llamar al 911','tel:911','red'],['Cómo guardar las pruebas','pruebas'],['Cómo hacer la denuncia','denuncia']]},
+
+a_hablar:{t:'Cómo hablar con el chico',s:['Buscá un momento tranquilo y en privado.','Empezá diciéndole que no está en problemas y que no es su culpa.','Escuchá más de lo que hablás. No hace falta que cuente todos los detalles: eso lo harán profesionales.','No le saques el celular de golpe como castigo: puede sentir que contar le trae problemas.','Agradecele por contarte y explicale lo que van a hacer juntos.'],box:'Si notás mucha angustia, aislamiento o cambios fuertes, buscá apoyo de un psicólogo, del gabinete de la escuela o del centro de salud.',go:[['Cómo hacer la denuncia','denuncia','main'],['Volver a las opciones','adulto']]},
+
+prevencion:{t:'Señales y prevención',s:['Señales: un "amigo" adulto nuevo, mucho secreto con el celular, regalos o recargas sin explicación, cambios de ánimo después de usar internet.','Hablen seguido de lo que hacen en internet, sin juzgar.','Configuren los perfiles como privados y revisen quién los sigue.','Acuerden una regla: nadie que conocieron por internet pide fotos ni secretos, y si pasa, se cuenta.','Que sepa que puede contarte cualquier cosa sin perder el celular.'],go:[['Volver a las opciones','adulto','main']]},
+
+// ---------- JÓVENES ----------
+joven:{t:'Hola. Qué bueno que estés acá.',p:'Nada de lo que te pasó es tu culpa. Elegí lo que más se parece a lo que te está pasando.',go:[['Alguien me pide fotos o cosas íntimas','j_fotos'],['Mandé fotos y ahora me amenaza','j_extorsion'],['Un adulto me habla raro o me pide que guarde un secreto','j_raro'],['Quedé en verme con alguien que conocí por internet','j_encuentro'],['No me animo a contarle a nadie','j_contar']]},
+
+j_fotos:{t:'Te piden fotos o cosas íntimas',s:['No mandes nada, aunque insista, te halague o te prometa cosas.','Dejá de responderle.','No borres el chat: sacá capturas donde se vea el usuario.','Contale a un adulto de confianza: tu mamá, papá, un familiar, un profe o alguien de la escuela.','Después de guardar todo, bloquealo y denunciá la cuenta en la app.'],box:'Un adulto que le pide fotos íntimas a un menor está cometiendo un delito. Vos no hiciste nada malo.',go:[['Cómo sacar las capturas','pruebas','main'],['No me animo a contarle a nadie','j_contar']]},
+
+j_extorsion:{a:1,t:'Te está amenazando',p:'Sabemos que da mucho miedo. Esto le pasa a muchos chicos y tiene solución. No es tu culpa.',s:['No le mandes nada más ni le pagues: si cedés, va a pedir más.','No le respondas.','No borres el chat: sacá capturas de las amenazas.','Contale hoy a un adulto de confianza. Si no tenés a nadie, llamá a la Línea 102.','Si te amenaza con hacerte daño, llamá al 911.'],go:[['Llamar a la Línea 102','tel:102','main'],['Cómo sacar las capturas','pruebas'],['No me animo a contarle a nadie','j_contar']]},
+
+j_raro:{t:'Un adulto te habla raro',p:'Si alguien que conociste por internet te dice que "nadie te entiende como él", te pide secreto o te hace regalos, es una señal de alerta.',s:['No le cuentes dónde vivís, a qué escuela vas ni tus horarios.','No pases a otra app que te pida "para hablar más tranquilos".','Guardá capturas de lo que te dice.','Contale a un adulto de confianza. Los secretos que te hacen sentir incómodo no hay que guardarlos.'],go:[['Cómo sacar las capturas','pruebas','main'],['No me animo a contarle a nadie','j_contar']]},
+
+j_encuentro:{a:1,t:'Quedaste en verte con alguien de internet',s:['No vayas. Aunque parezca de tu edad, puede ser un adulto que miente.','Contale ahora a un adulto de confianza.','No borres el chat: ahí está el lugar y la hora, y sirve para la policía.','Si sentís que te está esperando o te puede encontrar, llamá al 911.'],go:[['Llamar al 911','tel:911','red'],['No me animo a contarle a nadie','j_contar']]},
+
+j_contar:{t:'Cuesta contarlo, y está bien',s:['Pensá en un adulto en el que confíes: familia, un profe, el preceptor, alguien del gabinete de la escuela.','Podés empezar con algo simple: "Me pasó algo en internet y necesito ayuda".','Si te da vergüenza hablar, mostrale esta página o las capturas.','Si no tenés a nadie, llamá a la Línea 102: es gratuita y atiende a chicos y adolescentes.'],box:'Contarlo no te va a meter en problemas. El que hizo algo mal es el adulto.',go:[['Llamar a la Línea 102','tel:102','main'],['Volver a las opciones','joven']]},
+
+// ---------- COMUNES ----------
+pruebas:{t:'Cómo guardar las pruebas',s:['No borres los chats, los mensajes ni la cuenta.','Sacá capturas de pantalla donde se vean el nombre de usuario, la fecha y la hora.','Entrá al perfil del adulto y sacá captura o anotá el usuario o el link.','Anotá en un papel qué pasó y cuándo, con tus palabras.','No reenvíes ni compartas imágenes íntimas de un menor, ni siquiera como prueba.','Recién después de guardar todo, bloqueá y denunciá la cuenta en la app.','Llevá el celular a la denuncia: la policía puede necesitarlo.'],go:[['Cómo hacer la denuncia','denuncia','main']]},
+
+denuncia:{t:'Cómo hacer la denuncia en Salta',s:['Andá a cualquier comisaría o a una fiscalía. Te tienen que tomar la denuncia aunque no sea de tu barrio.','Llevá el celular o la computadora donde están los chats, y las capturas.','Si sos menor, andá con un adulto de confianza.','Contá lo que pasó y cuándo empezó. No hace falta tener todo claro: la investigación la hace la autoridad.','Pedí una copia de la denuncia.'],box:'Emergencias: 911. Asesoramiento sobre derechos de chicos y adolescentes: Línea 102.',go:[['Llamar al 911','tel:911','red'],['Volver al inicio','inicio']]}
+};
+
+const app=document.getElementById('app');
+let pila=[];
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function ver(id,push=true){
+  const n=N[id]||N.inicio;
+  if(push&&pila[pila.length-1]!==id)pila.push(id);
+  let h=`<section class="card${n.a?' alerta':''}"><h2 tabindex="-1">${esc(n.t)}</h2>`;
+  if(n.p)h+=`<p class="intro">${esc(n.p)}</p>`;
+  if(n.s)h+=`<ol class="steps">${n.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`;
+  if(n.box)h+=`<p class="box">${esc(n.box)}</p>`;
+  if(n.go)h+=`<div class="opts">${n.go.map(([txt,dest,cls])=>dest.startsWith('tel:')
+    ?`<a class="opt ${cls||''}" href="${esc(dest)}">${esc(txt)} (${esc(dest.slice(4))})</a>`
+    :`<button class="opt ${cls||''}" data-go="${esc(dest)}" type="button">${esc(txt)}</button>`).join('')}</div>`;
+  h+='</section>';
+  if(id!=='inicio')h+=`<div class="nav"><button type="button" id="atras">← Atrás</button><button type="button" data-go="inicio">Volver al inicio</button></div>`;
+  app.innerHTML=h;
+  app.querySelector('h2').focus({preventScroll:true});
+  window.scrollTo({top:0});
+  if(push)history.pushState({id},'',id==='inicio'?location.pathname:'#'+id);
+}
+
+app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-go]');
+  if(b){ver(b.dataset.go);return}
+  if(e.target.id==='atras')history.back();
+});
+
+window.addEventListener('popstate',e=>{
+  const id=(e.state&&e.state.id)||location.hash.slice(1)||'inicio';
+  pila.pop();ver(id,false);
+});
+
+// Salida rápida: reemplaza la página para que no quede en "Atrás"
+document.getElementById('salir').addEventListener('click',()=>{
+  app.innerHTML='';location.replace('https://www.google.com.ar');
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('salir').click()});
+
+const ini=location.hash.slice(1);
+history.replaceState({id:N[ini]?ini:'inicio'},'');
+ver(N[ini]?ini:'inicio',false);
+
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+}
+</script>
+</body>
+</html>

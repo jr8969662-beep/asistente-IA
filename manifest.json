@@ -1,0 +1,17 @@
+{
+  "name": "Asistente Grooming Salta",
+  "short_name": "Grooming Salta",
+  "description": "Qué hacer ante un caso de grooming: pasos, pruebas, denuncia y teléfonos de ayuda.",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f9f9",
+  "theme_color": "#0f4c5c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
