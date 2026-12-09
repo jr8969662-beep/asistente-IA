@@ -29,7 +29,7 @@ button,a.opt{font:inherit;cursor:pointer}
 .cargando{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-size:15px;text-align:center;padding:0 16px}
 .sin3d .stage{height:auto;padding:20px 0 10px;background:none}.sin3d .cargando{position:static}.sin3d .bubble{margin-top:10px}.sin3d .bubble::before{display:none}
 .wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,14px) 36px;position:relative;z-index:2}
-.bubble{position:relative;margin-top:-70px;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:16px 18px;box-shadow:0 16px 40px -20px rgba(15,76,92,.5)}
+.bubble{position:relative;margin-top:-40px;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:16px 18px;box-shadow:0 16px 40px -20px rgba(15,76,92,.5)}
 .bubble::before{content:"";position:absolute;left:50%;top:-11px;margin-left:-10px;width:20px;height:20px;background:var(--card);border-left:1.5px solid var(--line);border-top:1.5px solid var(--line);transform:rotate(45deg)}
 .bubble.alerta,.bubble.alerta::before{border-color:var(--alert)}
 .bubble h2{font-size:clamp(20px,3.8vw,27px);margin-bottom:6px}
@@ -89,174 +89,114 @@ footer p{margin:4px 0}
   <p>Leo es un guía automático: orienta, pero no reemplaza la denuncia ni la ayuda de profesionales. No guarda nada de lo que toques.</p>
 </footer>
 
+<script type="importmap">
+{"imports":{
+  "three":"./vendor/three/build/three.module.js",
+  "three/addons/":"./vendor/three/examples/jsm/",
+  "talkinghead":"./modules/talkinghead.mjs"
+}}
+</script>
 <script>
-/* ================= AVATAR 3D (Leo) ================= */
-window.Avatar={talk(){},mood(){},nod(){},wave(){},laugh(){},ok:false};
-function sinAvatar(){const c=document.getElementById('cargando');if(c)c.textContent='Tu navegador no pudo mostrar a Leo en 3D, pero la guía funciona igual.';document.body.classList.add('sin3d')}
-function iniciarAvatar(){
-  const api=window.Avatar;
-  const stage=document.getElementById('stage'),carg=document.getElementById('cargando');
-  if(!window.THREE)return sinAvatar();
-  try{
-  const T=THREE,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
-  if(!renderer.getContext())throw new Error('sin WebGL');
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-  renderer.outputColorSpace=T.SRGBColorSpace;
-  stage.appendChild(renderer.domElement);carg.remove();
-  const scene=new T.Scene();
-  const cam=new T.PerspectiveCamera(28,1,.1,50);
-  cam.position.set(0,.15,5.2);cam.lookAt(0,-.05,0);
+window.Avatar={ok:false,speak:null,stop(){},mood(){},saludo(){}};
+function sinAvatar(msg){const c=document.getElementById('cargando');if(c)c.textContent=msg||'Tu navegador no pudo mostrar a Leo en 3D, pero la guía funciona igual.';document.body.classList.add('sin3d')}
+setTimeout(()=>{if(!window.Avatar.ok&&!window.Avatar.cargando)sinAvatar()},25000);
+</script>
+<script type="module">
+/* ================= LEO 3D REALISTA (TalkingHead) =================
+   Para usar tu propio modelo: guardalo como avatars/leo.glb y poné body:'M'. */
+const AVATAR={url:'./avatars/leo.glb',body:'F',auricular:true};
+// Posición del auricular (en metros). Si con tu modelo queda corrido, ajustá estos números.
+const AJUSTE={arriba:0,atras:-.078,radio:.13,ancho:.083};
 
-  scene.add(new T.HemisphereLight(0xffffff,0x6aa6b2,1.1));
-  const key=new T.DirectionalLight(0xffffff,2.2);key.position.set(2.5,3,4);scene.add(key);
-  const fill=new T.DirectionalLight(0xfff1e0,.6);fill.position.set(-3,1,3);scene.add(fill);
-  const rim=new T.DirectionalLight(0x7fd6e6,1.6);rim.position.set(-2,2.5,-3);scene.add(rim);
+import * as THREE from 'three';
+import {TalkingHead} from 'talkinghead';
+const A=window.Avatar,stage=document.getElementById('stage'),carg=document.getElementById('cargando');
+A.cargando=true;
+let head;
+try{
+  head=new TalkingHead(stage,{
+    ttsEndpoint:null,lipsyncModules:['es'],lipsyncLang:'es',
+    cameraView:new URLSearchParams(location.search).get('vista')||'upper',cameraRotateEnable:false,cameraDistance:+(new URLSearchParams(location.search).get('cd')||-.35),cameraY:+(new URLSearchParams(location.search).get('cy')||0),cameraZoomEnable:false,cameraPanEnable:false,
+    avatarMood:'happy',avatarIdleEyeContact:.6,avatarSpeakingEyeContact:.8,
+    lightAmbientIntensity:2.2,lightDirectIntensity:25,modelFPS:30,
+    modelPixelRatio:Math.min(devicePixelRatio,2)
+  });
+  await head.showAvatar({url:AVATAR.url,body:AVATAR.body,avatarMood:'happy',lipsyncLang:'es'},
+    ev=>{if(ev.lengthComputable)carg.textContent='Cargando a Leo… '+Math.round(ev.loaded/ev.total*100)+'%'});
+  carg.style.display='none';document.body.classList.remove('sin3d');
+  if(AVATAR.auricular){try{ponerAuricular()}catch(e){console.warn('Auricular',e)}}
+  A.ok=true;
+  head.playGesture('handup',2.5);
+}catch(e){console.warn('Leo 3D no disponible',e);sinAvatar()}
 
-  const M=(c,r=.6,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-  const piel=M(0xe2aa84,.55),pelo=M(0x2a211d,.8),camisa=M(0x1a6b7e,.7),camisaOsc=M(0x145868,.75),blanco=M(0xffffff,.5),
-        negro=M(0x24282d,.35,.2),acento=new T.MeshStandardMaterial({color:0x2fb3c9,roughness:.3,emissive:0x0d4d58,emissiveIntensity:.6}),
-        ojoM=M(0x1d1512,.2),brillo=new T.MeshBasicMaterial({color:0xffffff}),boca=M(0x6e2f25,.6),mejilla=new T.MeshStandardMaterial({color:0xe9806a,roughness:.8,transparent:true,opacity:.22});
-  const mesh=(g,m,x=0,y=0,z=0,p)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);(p||root).add(o);return o};
-
-  const root=new T.Group();scene.add(root);
-  // ---- torso ----
-  const torso=new T.Group();root.add(torso);
-  const pecho=mesh(new T.CapsuleGeometry(.62,.7,8,24),camisa,0,-1.15,0,torso);pecho.scale.set(1.25,1,.78);
-  mesh(new T.SphereGeometry(.3,24,16),camisa,-.7,-.74,0,torso).scale.set(1,.8,.85);
-  mesh(new T.SphereGeometry(.3,24,16),camisa,.7,-.74,0,torso).scale.set(1,.8,.85);
-  // cuello V blanco
-  const v=new T.Shape();v.moveTo(-.16,0);v.lineTo(.16,0);v.lineTo(0,-.24);v.lineTo(-.16,0);
-  const cv=mesh(new T.ShapeGeometry(v),blanco,0,-.5,.5,torso);cv.rotation.x=-.25;
-  // credencial con nombre
-  const cnv=document.createElement('canvas');cnv.width=256;cnv.height=128;const cx=cnv.getContext('2d');
-  cx.fillStyle='#fff';cx.beginPath();cx.roundRect(0,0,256,128,24);cx.fill();cx.fillStyle='#0f4c5c';cx.font='bold 74px system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('Leo',128,68);
-  const tex=new T.CanvasTexture(cnv);tex.colorSpace=T.SRGBColorSpace;
-  const tag=mesh(new T.PlaneGeometry(.3,.15),new T.MeshStandardMaterial({map:tex,roughness:.5,transparent:true}),.33,-.85,.5,torso);tag.rotation.set(-.2,.25,0);
-  // cuello
-  mesh(new T.CylinderGeometry(.17,.19,.4,24),piel,0,-.3,0,torso);
-
-  // ---- brazos ----
-  function brazo(lado){
-    const g=new T.Group();g.position.set(.78*lado,-.76,0);torso.add(g);
-    mesh(new T.CapsuleGeometry(.15,.55,6,16),camisa,0,-.38,0,g);
-    const ante=new T.Group();ante.position.set(0,-.72,0);g.add(ante);
-    mesh(new T.CapsuleGeometry(.13,.45,6,16),camisaOsc,0,-.3,0,ante);
-    mesh(new T.SphereGeometry(.15,20,14),piel,0,-.66,0,ante).scale.set(.9,1.1,.7);
-    return {g,ante};
-  }
-  const bD=brazo(1),bI=brazo(-1);
-  bD.g.rotation.z=.12;bI.g.rotation.z=-.12;
-
-  // ---- cabeza ----
-  const cab=new T.Group();cab.position.set(0,.32,0);root.add(cab);
-  mesh(new T.SphereGeometry(.5,48,32),piel,0,0,0,cab).scale.set(.98,1.08,.95);
-  mesh(new T.SphereGeometry(.09,16,12),piel,-.5,-.02,0,cab).scale.set(.6,1,.8);
-  mesh(new T.SphereGeometry(.09,16,12),piel,.5,-.02,0,cab).scale.set(.6,1,.8);
-  const pc=mesh(new T.SphereGeometry(.535,48,24,0,Math.PI*2,0,1.7),pelo,0,.04,-.02,cab);pc.rotation.x=-.73;pc.scale.set(1.01,1.06,1.02);
-  const fr=mesh(new T.SphereGeometry(.26,32,16),pelo,.06,.38,.28,cab);fr.scale.set(1.3,.42,.7);fr.rotation.set(-.3,0,-.18);
-  [-1,1].forEach(l=>{const sd=mesh(new T.SphereGeometry(.25,24,16),pelo,.36*l,.2,.12,cab);sd.scale.set(.5,.95,.85);sd.rotation.z=-.35*l});
-  mesh(new T.SphereGeometry(.07,16,12),M(0xd29873,.6),0,-.06,.5,cab).scale.set(1,1.1,1.1); // nariz
-  mesh(new T.SphereGeometry(.08,16,12),mejilla,-.27,-.14,.4,cab).scale.set(1,.6,.4);
-  mesh(new T.SphereGeometry(.08,16,12),mejilla,.27,-.14,.4,cab).scale.set(1,.6,.4);
-  // ojos
-  const ojos=new T.Group();cab.add(ojos);
-  const ojo=x=>{const g=new T.Group();g.position.set(x,.07,.44);ojos.add(g);
-    mesh(new T.SphereGeometry(.06,24,16),ojoM,0,0,0,g).scale.set(1,1.25,.6);
-    mesh(new T.SphereGeometry(.018,12,8),brillo,.02,.03,.035,g);return g};
-  const oI=ojo(-.17),oD=ojo(.17);
-  // cejas
-  const ceja=x=>{const c=mesh(new T.BoxGeometry(.17,.035,.04),pelo,x,.22,.45,cab);c.rotation.x=-.2;return c};
-  const cI=ceja(-.17),cD=ceja(.17);
-  // boca
-  const bocaG=new T.Group();bocaG.position.set(0,-.24,.44);cab.add(bocaG);
-  const sonrisa=mesh(new T.TorusGeometry(.085,.016,8,24,Math.PI),boca,0,.045,0,bocaG);sonrisa.rotation.z=Math.PI;
-  const abierta=mesh(new T.SphereGeometry(.09,24,16),boca,0,0,0,bocaG);abierta.scale.set(1,.1,.35);abierta.visible=false;
-  const recta=mesh(new T.CapsuleGeometry(.014,.11,4,8),boca,0,0,0,bocaG);recta.rotation.z=Math.PI/2;recta.visible=false;
-
-  // ---- auricular con micrófono ----
-  const vincha=mesh(new T.TorusGeometry(.57,.035,12,48,Math.PI),negro,0,.02,-.02,cab);vincha.rotation.y=0;
-  const copa=lado=>{const g=new T.Group();g.position.set(.56*lado,-.02,0);cab.add(g);
-    const c=mesh(new T.CylinderGeometry(.13,.13,.1,28),negro,0,0,0,g);c.rotation.z=Math.PI/2;
-    const a=mesh(new T.TorusGeometry(.1,.016,8,28),acento,.052*lado,0,0,g);a.rotation.y=Math.PI/2;return g};
-  copa(1);copa(-1);
-  const curva=new T.CatmullRomCurve3([new T.Vector3(-.6,-.05,.05),new T.Vector3(-.52,-.26,.28),new T.Vector3(-.3,-.32,.45),new T.Vector3(-.16,-.29,.5)]);
-  mesh(new T.TubeGeometry(curva,24,.016,8,false),negro,0,0,0,cab);
-  mesh(new T.SphereGeometry(.045,16,12),negro,-.15,-.29,.51,cab).scale.set(1.3,1,1);
-
-  // ---- estado y animación ----
-  const st={habla:false,mood:'feliz',nodT:0,waveT:0,laughT:0,blinkT:0,nextBlink:2,lx:0,ly:0,tx:0,ty:0,open:0};
-  function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;
-    cam.position.z=w/h<.8?7.2:5.2;cam.updateProjectionMatrix()}
-  new ResizeObserver(resize).observe(stage);resize();
-
-  function apuntar(x,y){const r=stage.getBoundingClientRect();
-    st.tx=Math.max(-1,Math.min(1,(x-r.left-r.width/2)/(r.width/2)));
-    st.ty=Math.max(-1,Math.min(1,(y-r.top-r.height*.35)/(r.height*.8)))}
-  addEventListener('pointermove',e=>apuntar(e.clientX,e.clientY),{passive:true});
-  addEventListener('pointerdown',e=>apuntar(e.clientX,e.clientY),{passive:true});
-
-  const clock=new T.Clock();let t=0;
-  function loop(){
-    const dt=Math.min(clock.getDelta(),.05);t+=dt;
-    const k=1-Math.pow(.001,dt);
-    // respiración y balanceo
-    torso.scale.y=1+Math.sin(t*1.5)*.01;torso.position.y=Math.sin(t*1.5)*.008;
-    root.rotation.y=reduce?0:Math.sin(t*.45)*.06;
-    // mirada
-    st.lx+=(st.tx-st.lx)*k*.6;st.ly+=(st.ty-st.ly)*k*.6;
-    let rx=st.ly*.22,ry=st.lx*.45,rz=0,py=0;
-    if(st.mood==='feliz')rz=.06;
-    if(st.nodT>0){st.nodT-=dt;const p=1-st.nodT/.8;rx+=Math.sin(p*Math.PI*2)*.14*(1-p)}
-    if(st.laughT>0){st.laughT-=dt;rz+=Math.sin(t*14)*.08;py=Math.abs(Math.sin(t*14))*.02}
-    if(st.habla&&!reduce){rx+=Math.sin(t*3.1)*.03;ry+=Math.sin(t*1.7)*.04}
-    cab.rotation.x+=(rx-cab.rotation.x)*k;cab.rotation.y+=(ry-cab.rotation.y)*k;cab.rotation.z+=(rz-cab.rotation.z)*k;cab.position.y=.32+py;
-    ojos.position.x=st.lx*.02;ojos.position.y=-st.ly*.015;
-    // parpadeo
-    st.nextBlink-=dt;if(st.nextBlink<=0){st.blinkT=.14;st.nextBlink=2+Math.random()*3.5}
-    let sy=1;if(st.blinkT>0){st.blinkT-=dt;sy=.12}
-    oI.scale.y=oD.scale.y=sy;
-    // cejas según ánimo
-    const serio=st.mood==='seria';
-    cI.rotation.z+=((serio?-.28:.05)-cI.rotation.z)*k;cD.rotation.z+=((serio?.28:-.05)-cD.rotation.z)*k;
-    const cy=serio?.235:.24;cI.position.y+=(cy-cI.position.y)*k;cD.position.y=cI.position.y;
-    // boca
-    const objetivo=st.habla?(.35+.65*Math.abs(Math.sin(t*16)*Math.sin(t*6.3+1))):0;
-    st.open+=(objetivo-st.open)*Math.min(1,dt*22);
-    const abre=st.open>.08;
-    abierta.visible=abre;sonrisa.visible=!abre&&!serio;recta.visible=!abre&&serio;
-    abierta.scale.set(1-st.open*.15,.1+st.open*.75,.35);
-    // saludo
-    if(st.waveT>0){st.waveT-=dt;const p=st.waveT;
-      const sube=Math.min(1,(2-p)*4,p*4);
-      bD.g.rotation.z+=((.12+2.5*sube)-bD.g.rotation.z)*k*1.5;
-      bD.ante.rotation.z=(.3+Math.sin(t*10)*.45)*sube;
-    }else{bD.g.rotation.z+=(.12-bD.g.rotation.z)*k;bD.ante.rotation.z+=(0-bD.ante.rotation.z)*k}
-    // brazo izquierdo gesticula un poco al hablar
-    bI.ante.rotation.x+=((st.habla&&!reduce?-.35+Math.sin(t*2.4)*.15:0)-bI.ante.rotation.x)*k*.5;
-    renderer.render(scene,cam);requestAnimationFrame(loop);
-  }
-  loop();
-  Object.assign(api,{ok:true,
-    talk:on=>{st.habla=on},
-    mood:m=>{st.mood=m},
-    nod:()=>{st.nodT=.8},
-    wave:()=>{st.waveT=2},
-    laugh:()=>{st.laughT=1}});
-  api.wave();
-  }catch(e){console.warn('3D no disponible',e);sinAvatar()}
+/* Auricular con micrófono: se arma tomando como referencia los ojos del modelo
+   y se pega al hueso de la cabeza para que siga todos sus movimientos.
+   Si con tu modelo queda corrido, ajustá estos números (en metros). */
+function ponerAuricular(){
+  const hb=head.armature.getObjectByName('Head');if(!hb||!head.objectLeftEye)return;
+  head.armature.updateWorldMatrix(true,true);
+  const pos=o=>hb.worldToLocal(new THREE.Vector3().setFromMatrixPosition(o.matrixWorld));
+  const le=pos(head.objectLeftEye),re=pos(head.objectRightEye);
+  const mid=le.clone().add(re).multiplyScalar(.5);
+  const ws=new THREE.Vector3();hb.getWorldScale(ws);
+  const X=le.clone().sub(re).normalize();
+  const upW=new THREE.Vector3().setFromMatrixPosition(head.objectLeftEye.matrixWorld).add(new THREE.Vector3(0,.1,0));
+  let Y=hb.worldToLocal(upW).sub(le).normalize();
+  const Z=new THREE.Vector3().crossVectors(X,Y).normalize();Y=new THREE.Vector3().crossVectors(Z,X).normalize();
+  const g=new THREE.Group();
+  g.position.copy(mid);g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));g.scale.setScalar(1/ws.x);
+  hb.add(g);
+  const negro=new THREE.MeshStandardMaterial({color:0x1e2125,roughness:.35,metalness:.3});
+  const gris=new THREE.MeshStandardMaterial({color:0x3a3f45,roughness:.6,metalness:.1});
+  const acento=new THREE.MeshStandardMaterial({color:0x2fb3c9,roughness:.3,emissive:0x0d4d58,emissiveIntensity:.7});
+  const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m};
+  const H=AJUSTE,y0=H.arriba-.005,zc=H.atras;
+  const vincha=add(new THREE.TorusGeometry(H.radio,.0055,10,56,Math.PI),negro,0,y0,zc);
+  vincha.scale.set((H.ancho+.004)/H.radio,1,1);
+  [-1,1].forEach(l=>{
+    const c=add(new THREE.CylinderGeometry(.033,.033,.02,32),negro,l*(H.ancho+.006),y0,zc);c.rotation.z=Math.PI/2;
+    const pad=add(new THREE.CylinderGeometry(.03,.03,.01,32),gris,l*(H.ancho-.006),y0,zc);pad.rotation.z=Math.PI/2;
+    const ring=add(new THREE.TorusGeometry(.025,.003,8,32),acento,l*(H.ancho+.017),y0,zc);ring.rotation.y=Math.PI/2;
+  });
+  const curva=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(H.ancho+.012,y0-.018,zc+.012),new THREE.Vector3(H.ancho+.004,y0-.05,zc+.05),
+    new THREE.Vector3(.055,y0-.07,zc+.095),new THREE.Vector3(.028,y0-.072,zc+.108)]);
+  add(new THREE.TubeGeometry(curva,28,.0024,8,false),negro,0,0,0);
+  add(new THREE.SphereGeometry(.008,16,12),negro,.024,y0-.072,zc+.11).scale.set(1.3,1,1);
 }
-// Carga la librería 3D: primero la copia del repo (sirve sin internet) y si no está, de internet
-(function(){
-  const fuentes=['three.min.js','https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js','https://unpkg.com/three@0.158.0/build/three.min.js'];
-  let i=0;
-  (function probar(){
-    if(i>=fuentes.length)return sinAvatar();
-    const sc=document.createElement('script');sc.src=fuentes[i++];
-    sc.onload=()=>window.THREE?iniciarAvatar():probar();
-    sc.onerror=probar;document.head.appendChild(sc);
-  })();
-})();
+
+/* Habla: la voz la pone el navegador y los labios se sincronizan con el texto */
+function tiempos(texto){
+  const words=texto.split(/\s+/).filter(Boolean),wtimes=[],wdurations=[];let t=120;
+  for(const w of words){
+    const letras=w.replace(/[^\p{L}\d]/gu,'').length||1;
+    const d=Math.max(170,letras*66);
+    wtimes.push(t);wdurations.push(d);
+    t+=d+(/[.!?:]$/.test(w)?420:/[,;]$/.test(w)?240:60);
+  }
+  return {words,wtimes,wdurations,total:t+150};
+}
+A.speak=(texto,utterance)=>new Promise(res=>{
+  const tm=tiempos(texto);let listo=false;
+  const fin=()=>{if(listo)return;listo=true;try{head.stopSpeaking()}catch(e){}res()};
+  const mover=()=>{
+    try{
+      const ctx=head.audioCtx;ctx.resume&&ctx.resume();
+      const buf=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*tm.total/1000),ctx.sampleRate);
+      head.speakAudio({audio:buf,words:tm.words,wtimes:tm.wtimes,wdurations:tm.wdurations},{lipsyncLang:'es'});
+    }catch(e){console.warn(e)}
+  };
+  if(utterance){
+    utterance.onstart=mover;utterance.onend=fin;utterance.onerror=fin;
+    speechSynthesis.speak(utterance);
+    setTimeout(fin,tm.total*1.8+4000);
+  }else{mover();setTimeout(fin,tm.total)}
+});
+A.stop=()=>{try{head.stopSpeaking()}catch(e){}};
+A.mood=m=>{try{head.setMood(m==='seria'?'neutral':'happy')}catch(e){}};
+A.saludo=()=>{try{head.playGesture('handup',2.5)}catch(e){}};
+A.desbloquear=()=>{try{head.audioCtx.resume()}catch(e){}};
+stage.addEventListener('pointermove',e=>{if(A.ok&&!head.isSpeaking)head.lookAt(e.clientX,e.clientY,600)},{passive:true});
 </script>
 
 <script>
@@ -305,7 +245,7 @@ denuncia:{t:'Cómo hacer la denuncia en Salta',s:['Andá a cualquier comisaría 
 
 const app=document.getElementById('app'),stage=document.getElementById('stage'),
   bubble=document.getElementById('bubble'),btitle=document.getElementById('btitle'),btext=document.getElementById('btext'),
-  bvoz=document.getElementById('bvoz'),brep=document.getElementById('brep'),A={talk:o=>window.Avatar.talk(o),mood:m=>window.Avatar.mood(m),nod:()=>window.Avatar.nod(),wave:()=>window.Avatar.wave(),laugh:()=>window.Avatar.laugh()};
+  bvoz=document.getElementById('bvoz'),brep=document.getElementById('brep'),A=window.Avatar;
 const synth=window.speechSynthesis||null;
 let voz=true,voces=[],actual='inicio',turno=0;
 try{voz=localStorage.getItem('leo-voz')!=='0'}catch(e){}
@@ -324,27 +264,27 @@ function elegirVoz(){
 }
 function pintarVoz(){bvoz.textContent=voz?'🔊 Voz activada':'🔇 Voz apagada';bvoz.setAttribute('aria-pressed',voz)}
 
-/* Habla un texto: mueve la boca de Leo y usa la voz si está activada */
+/* Habla un texto: Leo mueve los labios y, si la voz está activada, la dice en voz alta */
 function decir(texto,miTurno){
+  if(miTurno!==turno)return Promise.resolve();
+  let u=null;
+  if(voz&&synth){
+    u=new SpeechSynthesisUtterance(texto);const v=elegirVoz();
+    if(v){u.voice=v;u.lang=v.lang}else u.lang='es-AR';
+    u.rate=1;u.pitch=.95;
+  }
+  if(window.Avatar.ok)return window.Avatar.speak(texto,u);
   return new Promise(res=>{
-    if(miTurno!==turno)return res();
-    let listo=false;const fin=()=>{if(listo)return;listo=true;A.talk(false);res()};
-    A.talk(true);
-    if(voz&&synth){
-      const u=new SpeechSynthesisUtterance(texto);const v=elegirVoz();
-      if(v){u.voice=v;u.lang=v.lang}else u.lang='es-AR';
-      u.rate=1;u.pitch=.95;u.onend=fin;u.onerror=fin;
-      synth.speak(u);
-      setTimeout(fin,texto.length*95+3000);
-    }else setTimeout(fin,Math.min(texto.length*45,6000));
+    if(u){let l=false;const f=()=>{if(!l){l=true;res()}};u.onend=f;u.onerror=f;synth.speak(u);setTimeout(f,texto.length*95+3000)}
+    else setTimeout(res,Math.min(texto.length*45,6000));
   });
 }
-function callar(){turno++;if(synth)synth.cancel();A.talk(false);app.querySelectorAll('li.on').forEach(l=>l.classList.remove('on'))}
+function callar(){turno++;if(synth)synth.cancel();window.Avatar.stop();app.querySelectorAll('li.on').forEach(l=>l.classList.remove('on'))}
 
 async function presentar(n){
   callar();const t=turno;
   bubble.classList.toggle('alerta',!!n.a);
-  A.mood(n.a?'seria':'feliz');A.nod();
+  window.Avatar.mood(n.a?'seria':'feliz');
   btitle.textContent=n.t;btext.textContent=n.p||(n.s?'Te dejo los pasos acá abajo. Si querés, te los leo.':'Elegí una opción.');
   await decir(n.t,t);
   if(n.p)await decir(n.p,t);
@@ -383,6 +323,7 @@ function pantallaInicio(){
   app.innerHTML=`<section class="card"><p style="margin:0 0 12px">Te voy a hacer unas preguntas con botones y te explico los pasos. Podés escucharme o leer.</p><button class="opt main" id="bempezar" type="button">Empezar</button></section>`;
   document.getElementById('bempezar').onclick=()=>{
     if(synth)synth.speak(new SpeechSynthesisUtterance('')); // desbloquea el audio en iPhone
+    window.Avatar.desbloquear&&window.Avatar.desbloquear();
     const ini=location.hash.slice(1);
     history.replaceState({id:N[ini]?ini:'inicio'},'');ver(N[ini]?ini:'inicio',false);
   };
@@ -397,7 +338,7 @@ window.addEventListener('popstate',e=>{ver((e.state&&e.state.id)||location.hash.
 
 bvoz.onclick=()=>{voz=!voz;try{localStorage.setItem('leo-voz',voz?'1':'0')}catch(e){};pintarVoz();if(!voz)callar()};
 brep.onclick=()=>{if(!document.getElementById('bempezar'))presentar(N[actual])};
-stage.addEventListener('click',()=>{A.wave();A.laugh();if(!document.getElementById('bempezar'))presentar(N[actual])});
+stage.addEventListener('click',()=>{window.Avatar.saludo();if(!document.getElementById('bempezar'))presentar(N[actual])});
 
 document.getElementById('salir').addEventListener('click',()=>{callar();app.innerHTML='';location.replace('https://www.google.com.ar')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('salir').click()});
