@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que funcione sin internet.
 // Cuando cambies algo en la página, subí el número de versión (v1 -> v2).
-const CACHE = 'grooming-salta-v15';
+const CACHE = 'grooming-salta-v16';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const ARCHIVOS = [
   './icon-192.png',
   './icon-512.png',
   './modules/lipsync-es.mjs',
+  './img/escudo-policia-salta.webp',
   './leo/leo-base.webp',
   './leo/leo-brazo-relieve.png',
   './leo/leo-brazo.webp',
