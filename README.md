@@ -9,7 +9,7 @@ Publicada con GitHub Pages: `https://jr8969662-beep.github.io/asistente-IA/`
 ## Archivos
 - `index.html`: la app (diseño, chat, guía y animación de Leo).
 - `entrenamiento.js`: las respuestas que Leo sabe dar (se edita fácil, ver abajo).
-- `leo/`: las piezas de la imagen de Leo: `leo-base.webp` (cuerpo, sin fondo), `leo-brazo.webp` (brazo que saluda), `leo-iris*.webp` (ojos que siguen el cursor) y `leo-relieve.png` / `leo-brazo-relieve.png` (mapas de profundidad para el 3D). La boca se dibuja en vivo.
+- `leo/`: las piezas de la imagen de Leo: `leo-base.webp` (cuerpo, sin fondo), `leo-brazo.webp` (brazo que saluda), `leo-iris*.webp` (ojos que siguen el cursor). Son la versión 2D de respaldo; la boca se dibuja en vivo.
 - `leo/leo3d.glb`: el modelo 3D de Leo (unos 25.000 triángulos), generado con TRELLIS a partir de la ilustración. `leo/leo3d-cara.webp`: la cara sin ojos ni boca, sobre la que se pintan en vivo.
 - `leo/leo3d.mjs`: el motor 3D compactado (WebGL). Su fuente legible está en `fuente/leo3d.src.mjs`, con las instrucciones para regenerarlo. Si un equipo no soporta WebGL, Leo se muestra en 2D automáticamente (con la ilustración y sus piezas).
 - `modules/lipsync-es.mjs`: convierte el texto en formas de boca en español.
