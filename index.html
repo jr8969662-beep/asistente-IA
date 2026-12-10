@@ -392,26 +392,26 @@ async function textoSimple(txt,chips,alerta){
 /* ---------- Entender lo que escribe la persona (sin IA, por palabras clave) ---------- */
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ñ\s]/g,' ').replace(/\s+/g,' ').trim();
 const TEMAS={
-  emergencia:['peligro','urgente','ahora mismo','esta aca','esta afuera','me esta esperando','me espera','viene a mi casa','viene para aca','sabe donde vivo','me quiere hacer dano','me va a hacer dano','lastimar','matar','auxilio','socorro','me siguio','me sigue','se lo llevo','se fue con','no vuelve','desaparec'],
-  extorsion:['amenaz','extors','chantaj','publicar','publica','subir las fotos','subirlas','difundir','escrache','pasarle a todos','mandarle a mis','si no le mando','si no le paso','pagar','plata','dinero','transfer','me obliga','me presiona'],
-  encuentro:['quiere ver','me quiere ver','nos veamos','que nos veamos','verla','verlo','encontrar','encuentro','verme','vernos','juntarnos','conocernos','en persona','cita','quedamos','quede','quiere que vaya','me invito','salir con','pasar a buscar','me busca'],
-  fotos:['foto','video','desnud','intim','pack','nude','camara','sin ropa','sacarme','que me saque','imagen','sexting','partes'],
-  contar:['no me animo','miedo','verguenza','culpa','no se como decir','no se como contar','contarle','mis papas','mis viejos','me van a retar','me van a sacar el celu','nadie me cree','estoy solo','estoy sola'],
-  hablar:['como le hablo','como hablo con','como le digo','como le pregunto','hablar con mi hij','no me quiere contar','no quiere contar','como lo encaro','como la encaro'],
-  denuncia:['denuncia','denunciar','comisaria','fiscalia','policia','donde voy','adonde voy','a donde voy','como denuncio','donde denuncio','hacer la denuncia'],
-  pruebas:['prueba','captura','screenshot','borrar','borro','guardar','guardo','bloquear','bloqueo','evidencia','eliminar'],
-  prevencion:['prevenir','prevencion','senales','señales','cuidar','que es el grooming','que es grooming','que significa grooming','como me doy cuenta','como saber si'],
-  raro:['raro','secreto','regalo','recarga','extrano','desconocido','me habla','me escribe','le escribe','le habla','mensajes','chat','instagram','tiktok','whatsapp','facebook','discord','roblox','free fire','juego online','perfil falso','mayor que','un grande','un adulto','me dice linda','me dice lindo','halag']
+  emergencia:['esta en la puerta','afuera de mi casa','en la puerta de mi casa','me esta siguiendo','me encerro','no me deja ir','estoy con el ahora','me llevo','me subio a un auto','no sabemos donde esta','no volvio','no aparece','esta desaparecid','se escapo con','se fue a encontrar','fue a verlo','me esta buscando','me quiere matar','me va a matar','me pego','me esta golpeando','peligro','urgente','ahora mismo','esta aca','esta afuera','me esta esperando','me espera','viene a mi casa','viene para aca','sabe donde vivo','me quiere hacer dano','me va a hacer dano','lastimar','matar','auxilio','socorro','me siguio','me sigue','se lo llevo','se fue con','no vuelve','desaparec'],
+  extorsion:['me escrachan','me va a escrachar','va a mandar a mis','va a mostrar','me chantajea','me pide plata','sextorsion','si no le paso mas','difunde','viralizar','las va a subir','las va a pasar','va a subir','me extorsiona','me amenazo','me amenazan','me presiona','me exige','alias','mercado pago','amenaz','extors','chantaj','publicar','publica','subir las fotos','subirlas','difundir','escrache','pasarle a todos','mandarle a mis','si no le mando','si no le paso','pagar','plata','dinero','transfer','me obliga','me presiona'],
+  encuentro:['me quiere conocer','tomar algo','me pasa a buscar','me viene a buscar','me espera a la salida','salir juntos','ir a su casa','venga a mi casa','me invita a su casa','nos encontremos','encontrarnos','quiere ver','me quiere ver','nos veamos','que nos veamos','verla','verlo','encontrar','encuentro','verme','vernos','juntarnos','conocernos','en persona','cita','quedamos','quede','quiere que vaya','me invito','salir con','pasar a buscar','me busca'],
+  fotos:['nudes','fotito','sin remera','en bolas','desnuda','desnudo','partes intimas','fotos hot','subidas de tono','ropa interior','bikini','que me muestre','mostrarle','video intimo','me pide fotos','pide fotos','foto','video','desnud','intim','pack','nude','camara','sin ropa','sacarme','que me saque','imagen','sexting','partes'],
+  contar:['no le conte a nadie','nadie sabe','no se lo dije a nadie','no le dije a nadie','tengo que contarle','no me animo','miedo','verguenza','culpa','no se como decir','no se como contar','contarle','mis papas','mis viejos','me van a retar','me van a sacar el celu','nadie me cree','estoy solo','estoy sola'],
+  hablar:['como hablo con mi hija','como hablo con mi hijo','como abordo','que le digo a mi hij','como le hablo','como hablo con','como le digo','como le pregunto','hablar con mi hij','no me quiere contar','no quiere contar','como lo encaro','como la encaro'],
+  denuncia:['quiero denunciar','donde denuncio','como hago para denunciar','denunciarlo','denunciarla','ir a la comisaria','ir a la policia','denuncia','denunciar','comisaria','fiscalia','policia','donde voy','adonde voy','a donde voy','como denuncio','donde denuncio','hacer la denuncia'],
+  pruebas:['capturas','screen','que guardo','tengo que guardar','borrar todo','le bloqueo','prueba','captura','screenshot','borrar','borro','guardar','guardo','bloquear','bloqueo','evidencia','eliminar'],
+  prevencion:['consejo','como cuido','como prevengo','prevenir','prevencion','senales','señales','cuidar','que es el grooming','que es grooming','que significa grooming','como me doy cuenta','como saber si'],
+  raro:['un viejo','un pibe grande','un chabon','un tipo','un senor','un hombre','una mujer grande','me sigue en insta','me agrego','solicitud','me hablo por','me escribio por','me manda mensajes','me dice cosas','me dice hermosa','me dice que soy linda','me dice que soy lindo','me pregunta','pedofilo','acosador','me acosa','acoso','me molesta','me jode','me hostiga','raro','secreto','regalo','recarga','extrano','desconocido','me habla','me escribe','le escribe','le habla','mensajes','chat','instagram','tiktok','whatsapp','facebook','discord','roblox','free fire','juego online','perfil falso','mayor que','un grande','un adulto','me dice linda','me dice lindo','halag']
 };
-const ADULTO=['mi hij','mi nen','mi sobrin','mi niet','mi alumn','mi herman','soy la mama','soy el papa','soy mama','soy papa','soy docente','soy profe','soy maestr','mi chico','mi nena','a mi hijo','a mi hija','le escribe','le habla','le pide','le mando','lo amenaza','la amenaza','le saca'];
-const JOVEN=['no me animo','me da verguenza','me escribe','me habla','me pide','me mando','me amenaza','me dice','tengo 1','soy chic','soy adolescente','mis papas','mis viejos','mi mama','mi papa','me obliga','le mande','le pase','me saque'];
+const ADULTO=['mi pibe','mi piba','mi hijastr','mi ahijad','soy tutor','soy la tia','soy el tio','soy abuel','soy su madre','soy su padre','mi hij','mi nen','mi sobrin','mi niet','mi alumn','mi herman','soy la mama','soy el papa','soy mama','soy papa','soy docente','soy profe','soy maestr','mi chico','mi nena','a mi hijo','a mi hija','le escribe','le habla','le pide','le mando','lo amenaza','la amenaza','le saca'];
+const JOVEN=['no me animo','a mi me','me paso','me pasa','estoy en primer','estoy en segundo','estoy en tercer','mi profe','en mi cole','me da verguenza','me escribe','me habla','me pide','me mando','me amenaza','me dice','tengo 1','soy chic','soy adolescente','mis papas','mis viejos','mi mama','mi papa','me obliga','le mande','le pase','me saque'];
 const tiene=(s,lista)=>lista.reduce((n,k)=>n+(s.includes(k)?1:0),0);
 
 function entender(txt){
   const s=' '+norm(txt)+' ';
   const esSaludo=/^\s*(hola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|hey|que tal)\b/.test(s.trim())&&s.trim().split(' ').length<=4;
   const esGracias=/\b(gracias|muchas gracias|genial|ok gracias)\b/.test(s)&&s.trim().split(' ').length<=5;
-  if(/\b(adulto|adulta|soy grande|padre|madre|docente)\b/.test(s)&&s.trim().split(' ').length<=4)return {tipo:'nodo',id:'adulto'};
+  if(/\b(adulto|adulta|soy grande|padre|madre|docente|mama|papa|tutor|tutora|abuela|abuelo|tia|tio|profe|maestra|maestro)\b/.test(s)&&s.trim().split(' ').length<=4)return {tipo:'nodo',id:'adulto'};
   if(/\b(soy chico|soy chica|adolescente|soy menor|tengo 1\d)\b/.test(s)&&s.trim().split(' ').length<=5)return {tipo:'nodo',id:'joven'};
   if(/\b(no|nada)\b/.test(s)&&s.trim().split(' ').length<=2&&actual==='inicio')return {tipo:'nodo',id:'perfil'};
   if(/\b(si|sí)\b/.test(s)&&s.trim().split(' ').length<=2&&actual==='inicio')return {tipo:'nodo',id:'emergencia'};
@@ -459,8 +459,8 @@ let pendiente=null;
 async function recibir(txt){
   txt=txt.trim();if(!txt)return;
   desbloquear();mensajeUsuario(txt);
-  if(pendiente){const s=norm(txt);const q=/adult|grande|mama|papa|docente|profe|madre|padre/.test(s)?'adulto':/chic|adolesc|menor|joven|nene|nena|tengo/.test(s)?'joven':null;
-    if(q){perfil=q;const id=pendiente[q];pendiente=null;return responder(id)}}
+  if(pendiente){const s=norm(txt),corta=s.split(' ').length<=5;const q=!corta?null:/adult|grande|mama|papa|docente|profe|madre|padre/.test(s)?'adulto':/chic|adolesc|menor|joven|nene|nena|tengo/.test(s)?'joven':null;
+    const p=pendiente;pendiente=null;if(q){perfil=q;return responder(p[q])}}
   const r=entender(txt),ent=buscarEntrenamiento(txt);
   // Riesgo para la vida: siempre primero
   if(ent&&ent.e.urgente)return textoSimple(ent.e.respuesta,ent.e.botones,true);
