@@ -1,12 +1,11 @@
 /* =====================================================================
-   LEO 3D — modelo 3D del oficial (generado con TRELLIS a partir de la
-   ilustración) con cara animada.
+   LEO 3D — relieve 3D a partir de la imagen de Leo
    ---------------------------------------------------------------------
-   - El modelo (leo/leo3d.glb, ~25.000 triángulos) gira siguiendo el cursor.
-   - Ojos y boca se pintan en vivo sobre la cara con una proyección frontal:
-     los ojos siguen el cursor, parpadean y la boca se mueve con la voz.
-   - El brazo que saluda se mueve doblando la malla desde el codo.
-   - El lienzo de la cara solo se actualiza cuando cambia algo.
+   La imagen de Leo se apoya sobre una malla con relieve (mapa de
+   profundidad leo-relieve.png): cabeza redondeada, cuerpo con volumen y
+   brazo adelante. Se ilumina con una luz suave y gira siguiendo el cursor.
+   La cara (ojos, párpados y boca) se dibuja en un lienzo chico que se
+   actualiza solo cuando cambia, para que ande fluido en cualquier equipo.
 
    Este archivo es la FUENTE. La página usa la versión compactada
    leo/leo3d.mjs. Para regenerarla (con Node instalado):
@@ -14,49 +13,39 @@
      npx esbuild fuente/leo3d.src.mjs --bundle --minify --format=esm --outfile=leo/leo3d.mjs
    ===================================================================== */
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Group, ShaderMaterial, CanvasTexture,
-  LinearFilter, NoColorSpace, LinearSRGBColorSpace, Vector3, Vector4, Vector2
+  WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, PlaneGeometry, ShaderMaterial,
+  TextureLoader, CanvasTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace,
+  LinearSRGBColorSpace, Vector3
 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-// ----- Medidas del modelo (coordenadas del modelo, alto total = 1) -----
-const CARA = [-0.15, 0.12, 0.30, 0.30];      // zona de la cara que se pinta: x, y, ancho, alto
-const CODO = [-0.285, -0.115];               // pivote del brazo que saluda
-const LIENZO = 512;                          // tamaño del lienzo de la cara
-// Posiciones en el lienzo (px de 512)
-const OJOS = [[202, 164], [373, 156]];
-const BOCA = [290, 312];
+const W = 864, H = 1152;                 // tamaño de la ilustración original
+const PROF = 0.17, PROF_BRAZO = 0.07;    // cuánto relieve (en anchos de imagen)
+const FR = [345, 240, 180, 165];         // zona de la cara que se redibuja (x, y, ancho, alto)
+const FS = 2;                            // escala del lienzo de la cara
 
 const VERT = /* glsl */`
-  uniform float uAng; uniform vec2 uPiv;
-  varying vec2 vUv; varying vec3 vPos; varying vec3 vN; varying vec3 vNv;
+  uniform sampler2D uDepth; uniform float uProf; uniform vec4 uRect; uniform vec2 uImg;
+  varying vec2 vUv; varying vec2 vG;
   void main(){
     vUv = uv;
-    vec3 p = position; vec3 n = normal;
-    // Brazo levantado: peso según la zona (antebrazo y mano)
-    float xlim = mix(-0.19, -0.13, smoothstep(0.08, 0.16, p.y));
-    float w = smoothstep(-0.12, 0.0, p.y) * (1.0 - smoothstep(xlim - 0.03, xlim, p.x));
-    float a = uAng * w; float c = cos(a), s = sin(a);
-    vec2 d = p.xy - uPiv;
-    p.xy = uPiv + vec2(c*d.x - s*d.y, s*d.x + c*d.y);
-    n.xy = vec2(c*n.x - s*n.y, s*n.x + c*n.y);
-    vPos = p; vN = n; vNv = normalize(normalMatrix * n);
+    vec2 px = uRect.xy + vec2(uv.x, 1.0 - uv.y) * uRect.zw;   // píxel en la imagen completa
+    vG = vec2(px.x / uImg.x, 1.0 - px.y / uImg.y);
+    vec3 p = position;
+    p.z += texture2D(uDepth, vG).r * uProf;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }`;
 const FRAG = /* glsl */`
-  uniform sampler2D uMap; uniform sampler2D uCara; uniform vec4 uRect; uniform vec3 uLuz;
-  varying vec2 vUv; varying vec3 vPos; varying vec3 vN; varying vec3 vNv;
+  uniform sampler2D uMap; uniform sampler2D uDepth; uniform float uProf; uniform vec3 uLuz; uniform vec2 uTexel;
+  varying vec2 vUv; varying vec2 vG;
   void main(){
-    vec3 col = texture2D(uMap, vUv).rgb;
-    vec2 cu = vec2((vPos.x - uRect.x) / uRect.z, (vPos.y - uRect.y) / uRect.w);
-    if (cu.x > 0.0 && cu.x < 1.0 && cu.y > 0.0 && cu.y < 1.0 && vN.z > 0.2 && vPos.z > 0.04) {
-      vec4 o = texture2D(uCara, cu);
-      col = mix(col, o.rgb, o.a);
-    }
-    float dif = max(dot(normalize(vNv), normalize(uLuz)), 0.0);
-    float borde = pow(1.0 - max(vNv.z, 0.0), 3.0);
-    col = col * (0.80 + 0.32 * dif) + vec3(0.30, 0.50, 0.85) * borde * 0.25;
+    vec4 c = texture2D(uMap, vUv);
+    if (c.a < 0.6) discard;
+    float dx = texture2D(uDepth, vG + vec2(uTexel.x, 0.)).r - texture2D(uDepth, vG - vec2(uTexel.x, 0.)).r;
+    float dy = texture2D(uDepth, vG + vec2(0., uTexel.y)).r - texture2D(uDepth, vG - vec2(0., uTexel.y)).r;
+    vec3 n = normalize(vec3(-dx * 9.0, -dy * 9.0, 1.0));
+    float dif = max(dot(n, normalize(uLuz)), 0.0);
+    float borde = pow(1.0 - n.z, 2.0);
+    vec3 col = c.rgb * (0.80 + 0.30 * dif) + vec3(0.35, 0.55, 0.85) * borde * 0.35;
     gl_FragColor = vec4(col, 1.0);
   }`;
 
@@ -65,11 +54,13 @@ function cargarImg(src) {
 }
 
 export async function iniciarLeo3D(stage, G, dir = 'leo/') {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const [gltf, imgCara] = await Promise.all([
-    new Promise((ok, mal) => loader.load(dir + 'leo3d.glb', ok, undefined, mal)),
-    cargarImg(dir + 'leo3d-cara.webp')
-  ]);
+  const [imgBase, imgIrisL, imgIrisR] = await Promise.all(
+    ['leo-base.webp', 'leo-irisL.webp', 'leo-irisR.webp'].map(f => cargarImg(dir + f)));
+  const tl = new TextureLoader();
+  const cargarTex = f => new Promise((ok, mal) => tl.load(dir + f, ok, undefined, mal));
+  const [texBase, texDepth, texBrazo, texDepthBrazo] = await Promise.all(
+    ['leo-base.webp', 'leo-relieve.png', 'leo-brazo.webp', 'leo-brazo-relieve.png'].map(cargarTex));
+  for (const t of [texBase, texDepth, texBrazo, texDepthBrazo]) { t.colorSpace = NoColorSpace; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; }
 
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = LinearSRGBColorSpace;
@@ -79,103 +70,114 @@ export async function iniciarLeo3D(stage, G, dir = 'leo/') {
   stage.appendChild(cv);
 
   const scene = new Scene();
-  const cam = new PerspectiveCamera(24, 1, 0.05, 20);
+  const cam = new PerspectiveCamera(26, 1, 0.1, 20);
   const raiz = new Group(); scene.add(raiz);
-  const luz = new Vector3(-0.4, 0.6, 1);
+  const luz = new Vector3(-0.35, 0.55, 1);
 
-  // Lienzo de la cara
-  const lienzo = document.createElement('canvas'); lienzo.width = lienzo.height = LIENZO;
+  // Convierte un píxel de la imagen a coordenadas del mundo (ancho de imagen = 1)
+  const mundo = (x, y) => [(x - W / 2) / W, (H / 2 - y) / W];
+
+  const material = (map, depth, prof, rect, texel) => new ShaderMaterial({
+    uniforms: {
+      uMap: { value: map }, uDepth: { value: depth }, uProf: { value: prof }, uLuz: { value: luz },
+      uRect: { value: rect }, uImg: { value: [rect.imgW, rect.imgH] }, uTexel: { value: texel }
+    },
+    vertexShader: VERT, fragmentShader: FRAG
+  });
+  const rect = (x, y, w, h, imgW, imgH) => Object.assign([x, y, w, h], { imgW, imgH });
+
+  // Cuerpo completo
+  const rCuerpo = rect(0, 0, W, H, W, H);
+  const cuerpo = new Mesh(new PlaneGeometry(1, H / W, 110, 146), material(texBase, texDepth, PROF, rCuerpo, [1 / 432, 1 / 576]));
+  raiz.add(cuerpo);
+
+  // Cara animada (lienzo chico encima, con el mismo relieve)
+  const lienzo = document.createElement('canvas'); lienzo.width = FR[2] * FS; lienzo.height = FR[3] * FS;
   const ctx = lienzo.getContext('2d');
   const texCara = new CanvasTexture(lienzo); texCara.colorSpace = NoColorSpace; texCara.minFilter = LinearFilter;
+  const rCara = rect(FR[0], FR[1], FR[2], FR[3], W, H);
+  const cara = new Mesh(new PlaneGeometry(FR[2] / W, FR[3] / W, 30, 27), material(texCara, texDepth, PROF, rCara, [1 / 432, 1 / 576]));
+  const [cxw, cyw] = mundo(FR[0] + FR[2] / 2, FR[1] + FR[3] / 2);
+  cara.position.set(cxw, cyw, 0.0015); raiz.add(cara);
 
-  let malla = null;
-  gltf.scene.traverse(o => { if (o.isMesh && !malla) malla = o; });
-  if (!malla) throw new Error('El modelo no tiene malla');
-  const mapa = malla.material.map; if (mapa) mapa.colorSpace = NoColorSpace;
-  malla.geometry.computeVertexNormals();
-  const uniformes = {
-    uMap: { value: mapa }, uCara: { value: texCara }, uLuz: { value: luz },
-    uRect: { value: new Vector4(...CARA) }, uAng: { value: 0 }, uPiv: { value: new Vector2(...CODO) }
-  };
-  malla.material = new ShaderMaterial({ uniforms: uniformes, vertexShader: VERT, fragmentShader: FRAG });
-  raiz.add(gltf.scene);
+  // Brazo que saluda (gira sobre el codo)
+  const [ax, ay, aw, ah] = G.arm, [px, py] = G.piv;
+  const pivote = new Group(); const [pxw, pyw] = mundo(px, py);
+  pivote.position.set(pxw, pyw, 0.03); raiz.add(pivote);
+  const rBrazo = rect(0, 0, aw, ah, aw, ah);
+  const brazo = new Mesh(new PlaneGeometry(aw / W, ah / W, 24, 54), material(texBrazo, texDepthBrazo, PROF_BRAZO, rBrazo, [1 / aw, 1 / ah]));
+  const [bcx, bcy] = mundo(ax + aw / 2, ay + ah / 2);
+  brazo.position.set(bcx - pxw, bcy - pyw, 0); pivote.add(brazo);
 
-  // Encuadre: de la gorra a la cintura (en pantallas anchas y bajas, hasta el pecho)
+  // Encuadre: de la gorra a la cintura
+  let visY = 900;
   function medir() {
     const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); cam.aspect = w / h;
-    const ancho = w > h * 1.2;
-    const arriba = 0.53, abajo = ancho ? -0.08 : -0.30;
-    const altoVis = arriba - abajo, anchoVis = 0.78;
+    visY = w > h * 1.2 ? 700 : 900;
+    const altoVis = visY / W, anchoVis = 0.82;
     const t = Math.tan((cam.fov / 2) * Math.PI / 180);
-    const dist = Math.max((altoVis / 2) / t, (anchoVis / 2) / (t * cam.aspect)) * 1.02 + 0.18;
-    const yc = (arriba + abajo) / 2;
+    const dist = Math.max((altoVis / 2) / t, (anchoVis / 2) / (t * cam.aspect)) * 1.04 + PROF;
+    const yc = (H / 2 - visY / 2) / W + 0.01;
     cam.position.set(0, yc, dist); cam.lookAt(0, yc, 0); cam.updateProjectionMatrix();
   }
   const ro = new ResizeObserver(medir); ro.observe(stage); medir();
 
-  // ----- Dibujo de ojos y boca -----
-  const PIEL = '#b98c74';
-  function ojo([x, y], ix, iy, parp) {
-    ctx.save();
-    ctx.beginPath(); ctx.ellipse(x, y, 33, 26, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#f3efeb'; ctx.fill();
-    ctx.clip();
-    const cx = x + ix, cy = y + 2 + iy;
-    const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, 18);
-    g.addColorStop(0, '#7a5232'); g.addColorStop(.75, '#4a2e19'); g.addColorStop(1, '#2a180c');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#120a06'; ctx.beginPath(); ctx.arc(cx, cy, 8.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.arc(cx - 6, cy - 7, 4.2, 0, Math.PI * 2); ctx.fill();
-    const sg = ctx.createLinearGradient(0, y - 26, 0, y - 8);
-    sg.addColorStop(0, 'rgba(60,35,25,.45)'); sg.addColorStop(1, 'rgba(60,35,25,0)');
-    ctx.fillStyle = sg; ctx.fillRect(x - 35, y - 27, 70, 20);
-    if (parp > 0.01) { ctx.fillStyle = PIEL; ctx.fillRect(x - 36, y - 28, 72, 56 * parp); }
-    ctx.restore();
-    ctx.lineCap = 'round';
-    const yl = y - 24 + 48 * parp;
-    ctx.strokeStyle = '#2b1a12'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(x - 34, y - 2 + 4 * parp); ctx.quadraticCurveTo(x, yl - 8 * (1 - parp), x + 34, y - 4 + 4 * parp); ctx.stroke();
-    if (parp < .8) { ctx.strokeStyle = 'rgba(90,55,40,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 26, y + 18); ctx.quadraticCurveTo(x, y + 28, x + 26, y + 18); ctx.stroke(); }
-  }
-  function boca(o, an, serio) {
-    const [bx, by] = BOCA, k = 1.9;
-    ctx.save(); ctx.translate(bx, by); ctx.rotate(-3 * Math.PI / 180); ctx.scale(k, k);
-    const hw = 27 * an;
-    if (o < 0.05) {
-      ctx.strokeStyle = '#6e3326'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-hw, 0); ctx.quadraticCurveTo(0, serio ? 1.5 : 7, hw, 0); ctx.stroke();
-    } else {
-      const h = 3 + o * 27, top = -1 - o * 4;
-      const f = new Path2D(`M${-hw} 0 Q0 ${top} ${hw} 0 Q${hw * .35} ${h} 0 ${h} Q${-hw * .35} ${h} ${-hw} 0Z`);
-      ctx.fillStyle = '#4e1818'; ctx.fill(f);
-      ctx.save(); ctx.clip(f);
-      ctx.fillStyle = '#f7f2ee'; ctx.fillRect(-30, top - 6, 60, Math.min(9, 4 + o * 6));
-      ctx.fillStyle = '#c0605f'; ctx.beginPath(); ctx.ellipse(0, h - 2, hw * .55, Math.max(0.1, h * .32), 0, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      ctx.strokeStyle = '#4a1e18'; ctx.lineWidth = 1.6; ctx.stroke(f);
-    }
-    ctx.restore();
-  }
+  // Dibujo de la cara en el lienzo (solo cuando cambia algo)
+  const ojos = { L: { img: imgIrisL, e: G.eyes.L }, R: { img: imgIrisR, e: G.eyes.R } };
+  const bbox = p => { const xs = p.map(q => q[0]), ys = p.map(q => q[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
   let ultima = '';
   function dibujarCara(S) {
-    const ix = S.gx * 9, iy = S.gy * 5;
-    const clave = [ix.toFixed(1), iy.toFixed(1), S.parp.toFixed(2), S.ab.toFixed(3), S.an.toFixed(3), S.serio].join('|');
+    const clave = [S.ix.toFixed(2), S.iy.toFixed(2), S.parp.toFixed(2), S.ab.toFixed(3), S.an.toFixed(3), S.serio].join('|');
     if (clave === ultima) return; ultima = clave;
-    ctx.clearRect(0, 0, LIENZO, LIENZO);
-    ctx.drawImage(imgCara, 0, 0, LIENZO, LIENZO);
-    OJOS.forEach(p => ojo(p, ix, iy, S.parp));
-    boca(S.ab, S.an, S.serio);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+    ctx.setTransform(FS, 0, 0, FS, -FR[0] * FS, -FR[1] * FS);
+    ctx.drawImage(imgBase, FR[0], FR[1], FR[2], FR[3], FR[0], FR[1], FR[2], FR[3]);
+    for (const k of ['L', 'R']) {
+      const { img, e } = ojos[k], b = bbox(e.poly), p = e.patch;
+      ctx.save(); ctx.beginPath(); e.poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.clip();
+      ctx.drawImage(img, p[0] + S.ix, p[1] + S.iy, p[2], p[3]);
+      if (S.parp > 0.01) {
+        const y0 = b[1] - 3, alto = (b[3] - b[1] + 6) * S.parp;
+        ctx.fillStyle = '#c98d6c'; ctx.fillRect(b[0] - 3, y0, b[2] - b[0] + 6, alto);
+        ctx.strokeStyle = '#3a2418'; ctx.lineWidth = 2.6; ctx.beginPath();
+        const yl = y0 + (b[3] + 4 - y0) * S.parp;
+        ctx.moveTo(b[0] - 2, yl - 2); ctx.quadraticCurveTo((b[0] + b[2]) / 2, yl + 2, b[2] + 2, yl - 4); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // Boca
+    const [bx, by, brot] = G.boca;
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(brot * Math.PI / 180); ctx.scale(G.bocaEsc || 1, G.bocaEsc || 1);
+    const hw = 27 * S.an, o = S.ab;
+    if (o < 0.05) {
+      const sag = S.serio ? 1.5 : 6;
+      ctx.fillStyle = 'rgba(196,124,112,.9)';
+      ctx.beginPath(); ctx.moveTo(-hw, 0); ctx.quadraticCurveTo(0, sag - 5, hw, 0); ctx.quadraticCurveTo(0, sag + 9, -hw, 0); ctx.fill();
+      ctx.strokeStyle = '#6e3528'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-hw, 0); ctx.quadraticCurveTo(0, sag, hw, 0); ctx.stroke();
+    } else {
+      const h = 3 + o * 27, top = -1 - o * 4;
+      const forma = new Path2D(`M${-hw} 0 Q0 ${top} ${hw} 0 Q${hw * .35} ${h} 0 ${h} Q${-hw * .35} ${h} ${-hw} 0Z`);
+      ctx.fillStyle = '#4a1a1a'; ctx.fill(forma);
+      ctx.save(); ctx.clip(forma);
+      ctx.fillStyle = '#fbf7f4'; ctx.fillRect(-30, top - 6, 60, Math.min(9, 4 + o * 6));
+      ctx.fillStyle = '#c86a6a'; ctx.beginPath(); ctx.ellipse(0, h - 2, hw * .55, Math.max(0.1, h * .32), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = '#a5564c'; ctx.lineWidth = 2.2; ctx.stroke(forma);
+    }
+    ctx.restore();
     texCara.needsUpdate = true;
   }
 
+  // Un cuadro: recibe el estado de la animación (mirada, boca, parpadeo, brazo)
   function render(S) {
-    raiz.rotation.y = S.gx * 0.42 + Math.sin(S.t * 0.45) * 0.04;
-    raiz.rotation.x = S.gy * 0.12;
-    raiz.position.y = S.resp * 0.003;
-    raiz.scale.set(1 + S.resp * 0.003, 1 + S.resp * 0.005, 1 + S.resp * 0.003);
-    uniformes.uAng.value = -S.ang * Math.PI / 180 * 1.3;
-    luz.set(-0.4 - S.gx * 0.3, 0.6, 1);
+    raiz.rotation.y = S.gx * 0.32 + Math.sin(S.t * 0.45) * 0.03;
+    raiz.rotation.x = S.gy * 0.10;
+    raiz.position.y = S.resp * 0.0025;
+    raiz.scale.set(1 + S.resp * 0.003, 1 + S.resp * 0.005, 1);
+    pivote.rotation.z = -S.ang * Math.PI / 180;
+    luz.set(-0.35 - S.gx * 0.3, 0.55, 1);
     dibujarCara(S);
     renderer.render(scene, cam);
   }

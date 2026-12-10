@@ -154,10 +154,10 @@ button,a.chip{font:inherit;cursor:pointer}
 window.Avatar={ok:false,speak:null,stop(){},mood(){},saludo(){},desbloquear(){}};
 (function(){
   const W=864,H=1152,VIS_Y=900;               // VIS_Y: hasta dónde se ve (cintura)
-  const G={arm:[71,317,207,367],piv:[205,690],
-    eyes:{L:{poly:[[370,243.3],[375.8,236.7],[383.3,233.7],[393.3,232.5],[400.8,235],[403.7,240],[402.5,246.7],[399.2,252.5],[391.7,255.8],[383.3,255],[375.8,250.8],[371.7,246.7]],patch:[379,229,27,32]},
-          R:{poly:[[453.3,230],[460,225.8],[468.3,223.3],[478.3,223],[486.7,225.8],[493.3,229.2],[491.7,234.2],[486.7,240],[480,244.2],[471.7,245.3],[463.3,244.2],[457.5,240],[454.2,235]],patch:[460,219,26,31]}},
-    boca:[441,312.5,-6]};
+const G={arm:[50,364,174,234],piv:[135,590],
+eyes:{L:{poly:[[363,288],[365,282],[370,276],[377,272.4],[386,270.4],[396,270],[402.4,272],[406,277],[406.4,284],[404,291],[398,297],[390,299],[380,298.4],[372,295.6],[366,292]],patch:[373,267,36,36]},
+R:{poly:[[458,283],[459.6,275],[465,269],[473,264.4],[482,262.4],[491,263.2],[499,267],[505,273],[506.4,278],[503,283],[497,288],[488,291.6],[478,292.4],[469,291],[462,288]],patch:[461,258,38,38]}},
+boca:[440,373,-4.5],bocaEsc:1.63};
   const stage=document.getElementById('stage'),carg=document.getElementById('cargando');
   const pts=p=>p.map(q=>q.join(',')).join(' ');
   const bb=p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
@@ -175,16 +175,16 @@ window.Avatar={ok:false,speak:null,stop(){},mood(){},saludo(){},desbloquear(){}}
         ${['L','R'].map(k=>{const e=G.eyes[k],b=bb(e.poly),p=e.patch;return `<g clip-path="url(#ojo${k})">
           <image id="iris${k}" href="leo/leo-iris${k}.webp" x="${p[0]}" y="${p[1]}" width="${p[2]}" height="${p[3]}"/>
           <g id="parp${k}" style="transform-origin:0 ${b[1]-1}px;transform:scaleY(0)">
-            <rect x="${b[0]-3}" y="${b[1]-3}" width="${b[2]-b[0]+6}" height="${b[3]-b[1]+6}" fill="#efc4a0"/>
-            <path d="M${b[0]-2} ${b[3]+1} Q ${(b[0]+b[2])/2} ${b[3]+5} ${b[2]+2} ${b[3]-1}" stroke="#3b2620" stroke-width="2.6" fill="none"/>
+            <rect x="${b[0]-3}" y="${b[1]-3}" width="${b[2]-b[0]+6}" height="${b[3]-b[1]+6}" fill="#c98d6c"/>
+            <path d="M${b[0]-2} ${b[3]+1} Q ${(b[0]+b[2])/2} ${b[3]+5} ${b[2]+2} ${b[3]-1}" stroke="#3a2418" stroke-width="2.6" fill="none"/>
           </g></g>`}).join('')}
-        <g transform="translate(${G.boca[0]} ${G.boca[1]}) rotate(${G.boca[2]})">
+        <g transform="translate(${G.boca[0]} ${G.boca[1]}) rotate(${G.boca[2]}) scale(${G.bocaEsc||1})">
           <path id="bocaFondo" fill="#5a1c1c" stroke="#4a1e18" stroke-width="1.6" d=""/>
           <g clip-path="url(#bocaClip)">
             <rect id="dientes" x="-30" y="-14" width="60" height="0" fill="#fbf7f4"/>
             <ellipse id="lengua" cx="0" cy="8" rx="12" ry="5" fill="#c86a6a"/>
           </g>
-          <path id="bocaLinea" d="" stroke="#7a3a2c" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          <path id="bocaLinea" d="" stroke="#6e3528" stroke-width="2" stroke-linecap="round" fill="none"/>
         </g>
       </svg>
     </div>`;
@@ -216,10 +216,10 @@ window.Avatar={ok:false,speak:null,stop(){},mood(){},saludo(){},desbloquear(){}}
   let ab=0,an=1,serio=false;
   function dibujarBoca(o,wf){
     const hw=27*wf;
-    if(o<.05){const sag=serio?1.5:6;bLinea.setAttribute('d',`M${-hw} 0 Q0 ${sag} ${hw} 0`);bFondo.setAttribute('d','');bClip.setAttribute('d','');dientes.setAttribute('height',0);lengua.setAttribute('ry',0);return}
+    if(o<.05){const sag=serio?1.5:6;bLinea.setAttribute('d',`M${-hw} 0 Q0 ${sag} ${hw} 0`);bFondo.setAttribute('d',`M${-hw} 0 Q0 ${sag-5} ${hw} 0 Q0 ${sag+9} ${-hw} 0Z`);bFondo.setAttribute('fill','rgba(196,124,112,.9)');bFondo.setAttribute('stroke','none');bClip.setAttribute('d','');dientes.setAttribute('height',0);lengua.setAttribute('ry',0);return}
     const h=3+o*27,top=-1-o*4;
     const d=`M${-hw} 0 Q0 ${top} ${hw} 0 Q${hw*.35} ${h} 0 ${h} Q${-hw*.35} ${h} ${-hw} 0Z`;
-    bFondo.setAttribute('d',d);bClip.setAttribute('d',d);bLinea.setAttribute('d','');
+    bFondo.setAttribute('d',d);bFondo.setAttribute('fill','#4a1a1a');bFondo.setAttribute('stroke','#a5564c');bClip.setAttribute('d',d);bLinea.setAttribute('d','');
     dientes.setAttribute('y',top-6);dientes.setAttribute('height',Math.min(9,4+o*6));
     lengua.setAttribute('cy',h-2);lengua.setAttribute('rx',hw*.55);lengua.setAttribute('ry',Math.max(0,h*.32));
   }
