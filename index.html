@@ -212,34 +212,90 @@ function ponerAuricular(){
   add(new THREE.SphereGeometry(.008,16,12),negro,.024,y0-.072,zc+.11).scale.set(1.3,1,1);
 }
 
-/* Habla: la voz la pone el navegador y los labios se sincronizan con el texto */
-function tiempos(texto){
-  const words=texto.split(/\s+/).filter(Boolean),wtimes=[],wdurations=[];let t=120;
-  for(const w of words){
-    const letras=w.replace(/[^\p{L}\d]/gu,'').length||1;
-    const d=Math.max(170,letras*66);
-    wtimes.push(t);wdurations.push(d);
-    t+=d+(/[.!?:]$/.test(w)?420:/[,;]$/.test(w)?240:60);
-  }
-  return {words,wtimes,wdurations,total:t+150};
+/* ================= LABIOS SINCRONIZADOS CON LA VOZ =================
+   La boca se mueve palabra por palabra siguiendo los avisos del navegador
+   ("ahora empieza esta palabra"). Si la voz del equipo no da esos avisos,
+   se usa un cálculo que se va ajustando solo a la velocidad real de esa voz. */
+const VIS=['aa','E','I','O','U','PP','SS','DD','FF','kk','nn','RR','CH'];
+const ABRE={aa:1,E:.95,I:.85,O:1,U:1,PP:1,FF:1,DD:.9,kk:.85,nn:.8,RR:.8,SS:.9,CH:1};
+const JAW={aa:.45,E:.25,I:.14,O:.36,U:.16,DD:.12,kk:.16,nn:.08,RR:.12,CH:.08,SS:.04,FF:.03,PP:0};
+let cola=[],lipOn=false,msLetra=58,valores={},tPrev=performance.now();
+const mt=n=>head.mtAvatar[n];
+function letras(w){return w.replace(/[^\p{L}\d]/gu,'').length}
+function programar(palabra,ini,dur){
+  const lp=head.lipsync.es||Object.values(head.lipsync)[0];if(!lp)return;
+  const o=lp.wordsToVisemes(lp.preProcessText(palabra));if(!o.visemes.length)return;
+  const tot=o.times[o.times.length-1]+o.durations[o.durations.length-1];
+  o.visemes.forEach((v,i)=>{const t0=ini+o.times[i]/tot*dur,t1=t0+o.durations[i]/tot*dur;cola.push({v,t0,t1})});
 }
+function programarTexto(texto,ini,factor=1){
+  let t=ini;
+  for(const w of texto.split(/\s+/).filter(Boolean)){
+    const d=Math.max(150,letras(w)*msLetra*factor);programar(w,t,d);
+    t+=d+(/[.!?:]$/.test(w)?380:/[,;]$/.test(w)?200:40)*factor;
+  }
+  return t-ini;
+}
+function bucleLabios(){
+  const now=performance.now(),dt=Math.min(100,now-tPrev);tPrev=now;
+  const kSube=1-Math.exp(-dt/28),kBaja=1-Math.exp(-dt/55);cola=cola.filter(c=>c.t1>now-60);
+  const obj={};
+  for(const c of cola){if(now<c.t0-30||now>c.t1+30)continue;
+    const fade=Math.min(1,(now-c.t0+30)/70,(c.t1+30-now)/70);
+    obj[c.v]=Math.max(obj[c.v]||0,(ABRE[c.v]||.7)*Math.max(0,fade))}
+  let algo=false;
+  for(const v of VIS){
+    const m=mt('viseme_'+v);if(!m)continue;
+    const tgt=obj[v]||0,cur=valores[v]||0,nv=cur+(tgt-cur)*(tgt>cur?kSube:kBaja);
+    valores[v]=nv<.01&&!tgt?0:nv;
+    if(valores[v]>0||lipOn){m.realtime=valores[v];m.needsUpdate=true;algo=true}
+  }
+  const j=mt('jawOpen');
+  if(j){let tj=0;for(const v in obj)tj=Math.max(tj,(JAW[v]||0)*obj[v]);
+    valores.jaw=(valores.jaw||0)+(tj-(valores.jaw||0))*kSube;
+    if(valores.jaw>.005||lipOn){j.realtime=valores.jaw;j.needsUpdate=true}}
+  if(!lipOn&&!algo&&!cola.length){
+    for(const v of VIS){const m=mt('viseme_'+v);if(m&&m.realtime!==null){m.realtime=null;m.needsUpdate=true}}
+    if(j&&j.realtime!==null){j.realtime=null;j.needsUpdate=true}
+  }
+  requestAnimationFrame(bucleLabios);
+}
+requestAnimationFrame(bucleLabios);
+
 A.speak=(texto,utterance)=>new Promise(res=>{
-  const tm=tiempos(texto);let listo=false;
-  const fin=()=>{if(listo)return;listo=true;try{head.stopSpeaking()}catch(e){}res()};
-  const mover=()=>{
-    try{
-      const ctx=head.audioCtx;ctx.resume&&ctx.resume();
-      const buf=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*tm.total/1000),ctx.sampleRate);
-      head.speakAudio({audio:buf,words:tm.words,wtimes:tm.wtimes,wdurations:tm.wdurations},{lipsyncLang:'es'});
-    }catch(e){console.warn(e)}
+  let listo=false,inicio=0,conAvisos=false,respaldo=null;
+  const gestos=['index','side','shrug'];
+  const fin=()=>{if(listo)return;listo=true;clearTimeout(respaldo);lipOn=false;cola=[];head.isSpeaking=false;res()};
+  const empezar=()=>{
+    inicio=performance.now();lipOn=true;head.isSpeaking=true;
+    if(Math.random()<.35)try{head.playGesture(gestos[Math.floor(Math.random()*gestos.length)],1.6)}catch(e){}
+    // Si en 250 ms no llegan avisos de palabras, mueve la boca con el cálculo
+    respaldo=setTimeout(()=>{if(!conAvisos&&!listo)programarTexto(texto,inicio+250-250)},250);
   };
   if(utterance){
-    utterance.onstart=mover;utterance.onend=fin;utterance.onerror=fin;
+    utterance.onstart=empezar;
+    utterance.onboundary=e=>{
+      if(e.name&&e.name!=='word')return;
+      const now=performance.now();
+      if(!conAvisos){conAvisos=true;cola=[]}
+      const resto=texto.slice(e.charIndex);const m=resto.match(/^\S+/);if(!m)return;
+      const w=m[0],len=e.charLength||w.length;
+      cola=cola.filter(c=>c.t0<now);
+      programar(w.slice(0,Math.max(len,1)),now,Math.max(140,letras(w)*msLetra));
+    };
+    utterance.onend=()=>{
+      // Aprende la velocidad real de esta voz para las próximas frases
+      const real=performance.now()-inicio,n=letras(texto);
+      if(inicio&&n>8){const pausas=(texto.match(/[.!?:]/g)||[]).length*380+(texto.match(/[,;]/g)||[]).length*200;
+        const est=Math.max(30,Math.min(110,(real-pausas)/n));msLetra=msLetra*.5+est*.5}
+      fin();
+    };
+    utterance.onerror=fin;
     speechSynthesis.speak(utterance);
-    setTimeout(fin,tm.total*1.8+4000);
-  }else{mover();setTimeout(fin,tm.total)}
+    setTimeout(fin,letras(texto)*130+6000);
+  }else{empezar();clearTimeout(respaldo);const d=programarTexto(texto,performance.now());setTimeout(fin,d+150)}
 });
-A.stop=()=>{try{head.stopSpeaking()}catch(e){}};
+A.stop=()=>{lipOn=false;cola=[];try{head.isSpeaking=false}catch(e){}};
 A.mood=m=>{try{head.setMood(m==='seria'?'neutral':'happy')}catch(e){}};
 A.saludo=()=>{try{head.playGesture('handup',2.5)}catch(e){}};
 A.desbloquear=()=>{try{head.audioCtx.resume()}catch(e){}};
