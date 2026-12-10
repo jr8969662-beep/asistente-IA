@@ -36,6 +36,23 @@ Resumen:
 4. Si el auricular queda corrido, ajustá los números de `const AJUSTE=` (están en metros).
 5. Subí la versión en `sw.js` (`grooming-salta-v5` → `v6`) para que los celulares se actualicen.
 
+## Cómo entrenar a Leo (que responda lo que vos quieras)
+Abrí `entrenamiento.js`. Cada bloque es una respuesta:
+
+```js
+{
+  frases: ['hola', 'buenas', 'buen dia'],          // cómo lo puede escribir la persona
+  respuesta: 'Hola. ¿En qué te puedo ayudar?',     // lo que contesta Leo (también en voz)
+  botones: [['Cómo denunciar', 'denuncia']]        // opcional: botones debajo
+},
+```
+
+- No hace falta poner tildes ni mayúsculas; Leo tolera errores chicos ("ola", "grasias").
+- Para agregar uno, copiá un bloque, pegalo antes del `];` final y cambiá frases y respuesta (con la coma entre bloques).
+- Si alguien escribe algo de peligro ("me está esperando"), Leo siempre va primero a la pantalla de emergencia.
+- Después de cambiarlo, subí la versión en `sw.js` para que los celulares se actualicen.
+- En GitHub lo podés editar directo desde la web: abrí el archivo, tocá el lápiz ✏️, cambiá y "Commit changes".
+
 ## Cómo editar los textos
 En `index.html`, buscá `const N={`. Cada pantalla tiene `t` (título), `p` (intro), `s` (pasos),
 `box` (aclaración), `a:1` (urgente, en rojo) y `go` (botones `['Texto', 'destino']`; `tel:911` llama).

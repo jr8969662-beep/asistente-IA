@@ -249,6 +249,7 @@ stage.addEventListener('pointerdown',e=>{const now=performance.now();if(A.ok&&!h
 </script>
 
 
+<script src="entrenamiento.js"></script>
 <script>
 {
 // Cada pantalla: t = título, p = texto, s = pasos, box = recuadro, a = alerta, go = botones [texto, destino, estilo]
@@ -434,14 +435,35 @@ function entender(txt){
   return {tipo:'nodo',id:m[quien]};
 }
 
+/* ---------- Respuestas entrenadas (archivo entrenamiento.js) ---------- */
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
+  let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}
+  return prev[n]}
+const ENT=(window.ENTRENAMIENTO||[]).filter(e=>e&&e.frases&&e.respuesta).map(e=>({e,fr:e.frases.map(norm).filter(Boolean)}));
+function buscarEntrenamiento(txt){
+  const s=norm(txt);if(!s)return null;const corto=s.split(' ').length<=6;let mejor=null,max=0;
+  for(const {e,fr} of ENT)for(const p of fr){
+    let v=0;
+    if(s===p)v=200+p.length;
+    else if(corto&&Math.max(s.length,p.length)>=3){const L=Math.max(s.length,p.length),d=lev(s,p);if(1-d/L>=.8||(L<=5&&d<=1))v=150+p.length}
+    else if((' '+s+' ').includes(' '+p+' '))v=p.length;
+    if(v>max){max=v;mejor={e,exacto:v>=150}}
+  }
+  return mejor;
+}
+
 let pendiente=null;
 async function recibir(txt){
   txt=txt.trim();if(!txt)return;
   desbloquear();mensajeUsuario(txt);
   if(pendiente){const s=norm(txt);const q=/adult|grande|mama|papa|docente|profe|madre|padre/.test(s)?'adulto':/chic|adolesc|menor|joven|nene|nena|tengo/.test(s)?'joven':null;
     if(q){perfil=q;const id=pendiente[q];pendiente=null;return responder(id)}}
-  const r=entender(txt);
-  if(r.tipo==='saludo')return textoSimple('¡Hola! Contame con tus palabras qué está pasando, o elegí una opción.',N.perfil.go);
+  const r=entender(txt),ent=buscarEntrenamiento(txt);
+  if(r.tipo==='nodo'&&r.id==='emergencia')return responder('emergencia');
+  // Lo entrenado gana si coincide casi exacto, o si no se detectó ningún tema de la guía
+  if(ent&&(ent.exacto||r.tipo==='nada'||r.tipo==='saludo'||r.tipo==='gracias'))return textoSimple(ent.e.respuesta,ent.e.botones);
+  if(r.tipo==='saludo')return textoSimple('Hola. Contame con tus palabras qué está pasando, o elegí una consulta.',N.perfil.go);
   if(r.tipo==='gracias')return textoSimple('De nada. Si necesitás algo más, escribime. Y recordá: si hay peligro, llamá al 911.',[['Volver al inicio','inicio']]);
   if(r.tipo==='quien'){pendiente=r.tema;return textoSimple('Entiendo. Para orientarte mejor: ¿sos una persona adulta o sos chico, chica o adolescente?',[['Soy adulto o adulta','x_adulto'],['Soy chico, chica o adolescente','x_joven']])}
   if(r.tipo==='nodo')return responder(r.id);
