@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que funcione sin internet.
 // Cuando cambies algo en la página, subí el número de versión (v1 -> v2).
-const CACHE = 'grooming-salta-v18';
+const CACHE = 'grooming-salta-v19';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -14,9 +14,11 @@ const ARCHIVOS = [
   './leo/leo-base.webp',
   './leo/leo-brazo-relieve.png',
   './leo/leo-brazo.webp',
+  './leo/leo-cara.webp',
   './leo/leo-irisL.webp',
   './leo/leo-irisR.webp',
   './leo/leo-relieve.png',
+  './leo/leo3d.glb',
   './leo/leo3d.mjs'
 ];
 
