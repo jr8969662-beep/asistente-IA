@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Asistente Grooming Salta</title>
 <meta name="description" content="Leo, un guía 3D que te orienta por chat ante un caso de grooming en Salta: qué hacer, cómo guardar pruebas y dónde denunciar.">
-<meta name="claude:search" content="Chat estilo mensajería con un guía 3D realista con auricular que responde, con voz y botones rápidos, qué hacer ante un caso de grooming: peligro inmediato, pedidos de fotos, extorsión, pruebas y denuncia. Tiene franja de emergencia y salida rápida.">
+<meta name="claude:search" content="Consulta por chat con un oficial animado con auricular que responde, con voz y botones rápidos, qué hacer ante un caso de grooming: peligro inmediato, pedidos de fotos, extorsión, pruebas y denuncia. Tiene franja de emergencia y salida rápida.">
 <meta name="theme-color" content="#0a1830">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -109,14 +109,14 @@ button,a.chip{font:inherit;cursor:pointer}
     <div><b><span class="lg">Asistente de </span>Orientación ante Grooming</b><small>Prevención del delito digital contra niñas, niños y adolescentes · Salta</small></div>
   </div>
   <nav class="acc" aria-label="Emergencias">
-    <a class="em" href="tel:911"><span class="lg2">Emergencias </span>911</a>
+    <a class="em" href="tel:911"><span class="lg2">Emergencias&nbsp;</span>911</a>
     <a class="t102" href="tel:102">Línea 102</a>
-    <button id="salir" type="button" title="Sale de inmediato de esta página (tecla Esc)">Salir<span class="lg2"> rápido</span></button>
+    <button id="salir" type="button" title="Sale de inmediato de esta página (tecla Esc)">Salir<span class="lg2">&nbsp;rápido</span></button>
   </nav>
 </header>
 
 <div class="app">
-  <section class="stage" id="stage" aria-label="Leo, orientador virtual en 3D">
+  <section class="stage" id="stage" aria-label="Leo, orientador virtual">
     <div class="cargando" id="cargando">Cargando…</div>
     <div class="placa">
       <div><b>LEO</b><small id="estado">Disponible</small></div>
@@ -136,174 +136,165 @@ button,a.chip{font:inherit;cursor:pointer}
   </section>
 </div>
 
-<script type="importmap">
-{"imports":{
-  "three":"./vendor/three/build/three.module.js",
-  "three/addons/":"./vendor/three/examples/jsm/",
-  "talkinghead":"./modules/talkinghead.mjs"
-}}
-</script>
+<style>
+/* ---------- Leo 2D animado ---------- */
+.leo{position:absolute;left:50%;top:0;transform-origin:50% 0;will-change:transform;pointer-events:none}
+.leo .cuerpo{position:absolute;inset:0;transform-origin:50% 95%;will-change:transform}
+.leo img,.leo svg{position:absolute;display:block;user-select:none;-webkit-user-drag:none}
+.leo .base{left:0;top:0;width:100%;height:100%}
+.leo .brazo{will-change:transform}
+.leo svg{left:0;top:0;width:100%;height:100%;overflow:visible}
+.sombra-leo{position:absolute;left:50%;bottom:-2%;width:60%;height:5%;transform:translateX(-50%);background:radial-gradient(ellipse at center,rgba(0,0,0,.45),transparent 70%)}
+</style>
 <script>
-window.Avatar={ok:false,speak:null,stop(){},mood(){},saludo(){}};
-function sinAvatar(msg){const c=document.getElementById('cargando');if(c)c.textContent=msg||'Tu navegador no pudo mostrar a Leo en 3D, pero la guía funciona igual.';document.body.classList.add('sin3d')}
-setTimeout(()=>{if(!window.Avatar.ok&&!window.Avatar.cargando)sinAvatar()},25000);
-</script>
-<script type="module">
-/* ================= LEO 3D REALISTA (TalkingHead) =================
-   Para usar tu propio modelo: guardalo como avatars/leo.glb y poné body:'M'. */
-const AVATAR={url:'./avatars/leo.glb',body:'F',auricular:true};
-// Posición del auricular (en metros). Si con tu modelo queda corrido, ajustá estos números.
-const AJUSTE={arriba:0,atras:-.078,radio:.13,ancho:.083};
+/* ================= LEO 2D: personaje animado liviano =================
+   Imagen dividida en piezas: cuerpo, brazo que saluda, ojos y boca.
+   Todo se anima con transformaciones (rápido en cualquier celular). */
+window.Avatar={ok:false,speak:null,stop(){},mood(){},saludo(){},desbloquear(){}};
+(function(){
+  const W=864,H=1152,VIS_Y=900;               // VIS_Y: hasta dónde se ve (cintura)
+  const G={arm:[70,316,166,369],piv:[205,690],
+    eyes:{L:{poly:[[370,243.3],[375.8,236.7],[383.3,233.7],[393.3,232.5],[400.8,235],[403.7,240],[402.5,246.7],[399.2,252.5],[391.7,255.8],[383.3,255],[375.8,250.8],[371.7,246.7]],patch:[379,229,27,32]},
+          R:{poly:[[453.3,230],[460,225.8],[468.3,223.3],[478.3,223],[486.7,225.8],[493.3,229.2],[491.7,234.2],[486.7,240],[480,244.2],[471.7,245.3],[463.3,244.2],[457.5,240],[454.2,235]],patch:[460,219,26,31]}},
+    boca:[441,312.5,-6]};
+  const stage=document.getElementById('stage'),carg=document.getElementById('cargando');
+  const pts=p=>p.map(q=>q.join(',')).join(' ');
+  const bb=p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
+  const leo=document.createElement('div');leo.className='leo';leo.innerHTML=`
+    <div class="sombra-leo"></div>
+    <div class="cuerpo" id="leoCuerpo">
+      <img class="base" src="leo/leo-base.webp" alt="" draggable="false">
+      <img class="brazo" id="leoBrazo" src="leo/leo-brazo.webp" alt="" draggable="false"
+        style="left:${G.arm[0]/W*100}%;top:${G.arm[1]/H*100}%;width:${G.arm[2]/W*100}%;transform-origin:${(G.piv[0]-G.arm[0])/G.arm[2]*100}% ${(G.piv[1]-G.arm[1])/G.arm[3]*100}%">
+      <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
+        <defs>
+          ${['L','R'].map(k=>`<clipPath id="ojo${k}"><polygon points="${pts(G.eyes[k].poly)}"/></clipPath>`).join('')}
+          <clipPath id="bocaClip"><path id="bocaClipP" d=""/></clipPath>
+        </defs>
+        ${['L','R'].map(k=>{const e=G.eyes[k],b=bb(e.poly),p=e.patch;return `<g clip-path="url(#ojo${k})">
+          <image id="iris${k}" href="leo/leo-iris${k}.webp" x="${p[0]}" y="${p[1]}" width="${p[2]}" height="${p[3]}"/>
+          <g id="parp${k}" style="transform-origin:0 ${b[1]-1}px;transform:scaleY(0)">
+            <rect x="${b[0]-3}" y="${b[1]-3}" width="${b[2]-b[0]+6}" height="${b[3]-b[1]+6}" fill="#efc4a0"/>
+            <path d="M${b[0]-2} ${b[3]+1} Q ${(b[0]+b[2])/2} ${b[3]+5} ${b[2]+2} ${b[3]-1}" stroke="#3b2620" stroke-width="2.6" fill="none"/>
+          </g></g>`}).join('')}
+        <g transform="translate(${G.boca[0]} ${G.boca[1]}) rotate(${G.boca[2]})">
+          <path id="bocaFondo" fill="#5a1c1c" stroke="#4a1e18" stroke-width="1.6" d=""/>
+          <g clip-path="url(#bocaClip)">
+            <rect id="dientes" x="-30" y="-14" width="60" height="0" fill="#fbf7f4"/>
+            <ellipse id="lengua" cx="0" cy="8" rx="12" ry="5" fill="#c86a6a"/>
+          </g>
+          <path id="bocaLinea" d="" stroke="#7a3a2c" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+        </g>
+      </svg>
+    </div>`;
+  stage.appendChild(leo);
+  const cuerpo=leo.querySelector('#leoCuerpo'),brazo=leo.querySelector('#leoBrazo'),
+    iris={L:leo.querySelector('#irisL'),R:leo.querySelector('#irisR')},parp={L:leo.querySelector('#parpL'),R:leo.querySelector('#parpR')},
+    bFondo=leo.querySelector('#bocaFondo'),bClip=leo.querySelector('#bocaClipP'),bLinea=leo.querySelector('#bocaLinea'),
+    dientes=leo.querySelector('#dientes'),lengua=leo.querySelector('#lengua');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-import * as THREE from 'three';
-import {TalkingHead} from 'talkinghead';
-const A=window.Avatar,stage=document.getElementById('stage'),carg=document.getElementById('cargando');
-A.cargando=true;
-let head;
-try{
-  head=new TalkingHead(stage,{
-    ttsEndpoint:null,lipsyncModules:['es'],lipsyncLang:'es',
-    cameraView:new URLSearchParams(location.search).get('vista')||'upper',cameraRotateEnable:false,cameraDistance:+(new URLSearchParams(location.search).get('cd')||-.35),cameraY:+(new URLSearchParams(location.search).get('cy')||0),cameraZoomEnable:false,cameraPanEnable:false,
-    avatarMood:'happy',avatarIdleEyeContact:.6,avatarSpeakingEyeContact:.8,avatarIdleHeadMove:.4,avatarSpeakingHeadMove:.45,
-    lightAmbientIntensity:2.2,lightDirectIntensity:25,modelFPS:60,
-    modelPixelRatio:Math.min(devicePixelRatio,innerWidth<700?1.5:1.75)
+  /* Tamaño: se ve de la gorra a la cintura, centrado */
+  let esc=1;
+  function medir(){const sw=stage.clientWidth,sh=stage.clientHeight,vis=sw>sh*1.2?700:VIS_Y;
+    esc=Math.min(sh*0.98/vis,sw*0.98/(W*0.82));
+    leo.style.width=W+'px';leo.style.height=H+'px';
+    leo.style.transform=`translateX(-50%) translateY(${sh*0.02}px) scale(${esc})`;}
+  new ResizeObserver(medir).observe(stage);medir();
+
+  /* Mirada: sigue el cursor o el dedo en toda la pantalla */
+  let mx=0,my=0,gx=0,gy=0;
+  function apuntar(x,y){const r=stage.getBoundingClientRect();
+    const cx=r.left+r.width/2,cy=r.top+r.height*0.02+240*esc;
+    mx=Math.max(-1,Math.min(1,(x-cx)/(innerWidth*0.45)));my=Math.max(-1,Math.min(1,(y-cy)/(innerHeight*0.5)))}
+  addEventListener('pointermove',e=>apuntar(e.clientX,e.clientY),{passive:true});
+  addEventListener('pointerdown',e=>apuntar(e.clientX,e.clientY),{passive:true});
+
+  /* Boca: forma según el sonido */
+  const FORMA={aa:[1,1],E:[.6,1.1],I:[.42,1.12],O:[.85,.68],U:[.55,.55],PP:[0,.92],FF:[.16,1],DD:[.45,1],kk:[.5,1],nn:[.32,1],RR:[.42,.9],SS:[.3,1.05],CH:[.48,.75]};
+  let ab=0,an=1,serio=false;
+  function dibujarBoca(o,wf){
+    const hw=27*wf;
+    if(o<.05){const sag=serio?1.5:6;bLinea.setAttribute('d',`M${-hw} 0 Q0 ${sag} ${hw} 0`);bFondo.setAttribute('d','');bClip.setAttribute('d','');dientes.setAttribute('height',0);lengua.setAttribute('ry',0);return}
+    const h=3+o*27,top=-1-o*4;
+    const d=`M${-hw} 0 Q0 ${top} ${hw} 0 Q${hw*.35} ${h} 0 ${h} Q${-hw*.35} ${h} ${-hw} 0Z`;
+    bFondo.setAttribute('d',d);bClip.setAttribute('d',d);bLinea.setAttribute('d','');
+    dientes.setAttribute('y',top-6);dientes.setAttribute('height',Math.min(9,4+o*6));
+    lengua.setAttribute('cy',h-2);lengua.setAttribute('rx',hw*.55);lengua.setAttribute('ry',Math.max(0,h*.32));
+  }
+
+  /* Cola de sonidos programados (igual sistema que antes: sigue a la voz palabra por palabra) */
+  let cola=[],hablando=false,msLetra=58,lip=null;
+  import('./modules/lipsync-es.mjs').then(m=>{lip=new m.LipsyncEs()}).catch(()=>{});
+  const letras=w=>w.replace(/[^\p{L}\d]/gu,'').length;
+  function programar(palabra,ini,dur){
+    if(!lip)return;const o=lip.wordsToVisemes(lip.preProcessText(palabra));if(!o.visemes.length)return;
+    const tot=o.times[o.times.length-1]+o.durations[o.durations.length-1];
+    o.visemes.forEach((v,i)=>{const t0=ini+o.times[i]/tot*dur;cola.push({v,t0,t1:t0+o.durations[i]/tot*dur})});
+  }
+  function programarTexto(texto,ini){let t=ini;
+    for(const w of texto.split(/\s+/).filter(Boolean)){const d=Math.max(150,letras(w)*msLetra);programar(w,t,d);t+=d+(/[.!?:]$/.test(w)?380:/[,;]$/.test(w)?200:40)}
+    return t-ini}
+
+  /* Animación principal */
+  let tPrev=performance.now(),t=0,saludoT=0,parpT=0,proxParp=2.5;
+  function cuadro(now){
+    const dt=Math.min(.1,(now-tPrev)/1000);tPrev=now;t+=dt;
+    // respiración y leve giro hacia el cursor
+    gx+=(mx-gx)*(1-Math.exp(-dt*6));gy+=(my-gy)*(1-Math.exp(-dt*6));
+    const resp=reduce?0:Math.sin(t*1.6);
+    cuerpo.style.transform=`translateY(${resp*1.2}px) scale(${1+resp*0.004},${1+resp*0.006}) rotate(${gx*1.2+(hablando&&!reduce?Math.sin(t*2.3)*.5:0)}deg)`;
+    // ojos
+    const ix=gx*3.4,iy=gy*2.2;
+    iris.L.setAttribute('transform',`translate(${ix} ${iy})`);iris.R.setAttribute('transform',`translate(${ix} ${iy})`);
+    // parpadeo
+    proxParp-=dt;if(proxParp<=0){parpT=.16;proxParp=2+Math.random()*3.5;if(Math.random()<.15)proxParp=.25}
+    let p=0;if(parpT>0){parpT-=dt;const q=1-parpT/.16;p=q<.5?q*2:(1-q)*2}
+    parp.L.style.transform=parp.R.style.transform=`scaleY(${p})`;
+    // brazo: saludo o leve balanceo
+    let ang=reduce?0:Math.sin(t*1.1)*1.2;
+    if(saludoT>0){saludoT-=dt;const env=Math.min(1,saludoT*3,(2.4-saludoT)*4);ang+=Math.sin(t*9)*11*Math.max(0,env)}
+    else if(hablando&&!reduce)ang+=Math.sin(t*2.1)*2.5;
+    brazo.style.transform=`rotate(${ang}deg)`;
+    // boca
+    cola=cola.filter(c=>c.t1>now-60);
+    let to=0,tw=1;
+    for(const c of cola){if(now<c.t0-25||now>c.t1+25)continue;const f=FORMA[c.v]||[.4,1];
+      const fade=Math.max(0,Math.min(1,(now-c.t0+25)/60,(c.t1+25-now)/60));if(f[0]*fade>=to){to=f[0]*fade;tw=f[1]}}
+    const k1=1-Math.exp(-dt*1000/(to>ab?26:50));ab+=(to-ab)*k1;an+=(tw-an)*(1-Math.exp(-dt*1000/40));
+    dibujarBoca(ab,an);
+    requestAnimationFrame(cuadro);
+  }
+
+  const img=leo.querySelector('.base');
+  const listo=()=>{carg.style.display='none';window.Avatar.ok=true;saludoT=2.4;requestAnimationFrame(cuadro)};
+  if(img.complete&&img.naturalWidth)listo();else{img.onload=listo;img.onerror=()=>{carg.textContent='No se pudo cargar a Leo, pero la guía funciona igual.'}}
+
+  Object.assign(window.Avatar,{
+    speak:(texto,utterance)=>new Promise(res=>{
+      let fin0=false,inicio=0,avisos=false,resp=null;
+      const fin=()=>{if(fin0)return;fin0=true;clearTimeout(resp);hablando=false;cola=[];res()};
+      const empezar=()=>{inicio=performance.now();hablando=true;
+        resp=setTimeout(()=>{if(!avisos&&!fin0)programarTexto(texto,performance.now())},220)};
+      if(utterance){
+        utterance.onstart=empezar;
+        utterance.onboundary=e=>{if(e.name&&e.name!=='word')return;const now=performance.now();
+          if(!avisos){avisos=true;cola=[]}
+          const m=texto.slice(e.charIndex).match(/^\S+/);if(!m)return;
+          cola=cola.filter(c=>c.t0<now);programar(m[0],now,Math.max(140,letras(m[0])*msLetra))};
+        utterance.onend=()=>{const real=performance.now()-inicio,n=letras(texto);
+          if(inicio&&n>8){const pausas=(texto.match(/[.!?:]/g)||[]).length*380+(texto.match(/[,;]/g)||[]).length*200;
+            msLetra=msLetra*.5+Math.max(30,Math.min(110,(real-pausas)/n))*.5}fin()};
+        utterance.onerror=fin;speechSynthesis.speak(utterance);setTimeout(fin,letras(texto)*130+6000);
+      }else{empezar();clearTimeout(resp);const d=programarTexto(texto,performance.now());setTimeout(fin,d+150)}
+    }),
+    stop:()=>{hablando=false;cola=[]},
+    mood:m=>{serio=m==='seria'},
+    saludo:()=>{saludoT=2.4},
+    desbloquear:()=>{}
   });
-  await head.showAvatar({url:AVATAR.url,body:AVATAR.body,avatarMood:'happy',lipsyncLang:'es'},
-    ev=>{if(ev.lengthComputable)carg.textContent='Cargando… '+Math.min(99,Math.round(ev.loaded/ev.total*100))+'%'});
-  carg.style.display='none';document.body.classList.remove('sin3d');
-  if(AVATAR.auricular){try{ponerAuricular()}catch(e){console.warn('Auricular',e)}}
-  A.ok=true;
-  head.playGesture('handup',2.5);
-}catch(e){console.warn('Leo 3D no disponible',e);sinAvatar()}
-
-/* Auricular con micrófono: se arma tomando como referencia los ojos del modelo
-   y se pega al hueso de la cabeza para que siga todos sus movimientos.
-   Si con tu modelo queda corrido, ajustá estos números (en metros). */
-function ponerAuricular(){
-  const hb=head.armature.getObjectByName('Head');if(!hb||!head.objectLeftEye)return;
-  head.armature.updateWorldMatrix(true,true);
-  const pos=o=>hb.worldToLocal(new THREE.Vector3().setFromMatrixPosition(o.matrixWorld));
-  const le=pos(head.objectLeftEye),re=pos(head.objectRightEye);
-  const mid=le.clone().add(re).multiplyScalar(.5);
-  const ws=new THREE.Vector3();hb.getWorldScale(ws);
-  const X=le.clone().sub(re).normalize();
-  const upW=new THREE.Vector3().setFromMatrixPosition(head.objectLeftEye.matrixWorld).add(new THREE.Vector3(0,.1,0));
-  let Y=hb.worldToLocal(upW).sub(le).normalize();
-  const Z=new THREE.Vector3().crossVectors(X,Y).normalize();Y=new THREE.Vector3().crossVectors(Z,X).normalize();
-  const g=new THREE.Group();
-  g.position.copy(mid);g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));g.scale.setScalar(1/ws.x);
-  hb.add(g);
-  const negro=new THREE.MeshStandardMaterial({color:0x1e2125,roughness:.35,metalness:.3});
-  const gris=new THREE.MeshStandardMaterial({color:0x3a3f45,roughness:.6,metalness:.1});
-  const acento=new THREE.MeshStandardMaterial({color:0x2fb3c9,roughness:.3,emissive:0x0d4d58,emissiveIntensity:.7});
-  const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m};
-  const H=AJUSTE,y0=H.arriba-.005,zc=H.atras;
-  const vincha=add(new THREE.TorusGeometry(H.radio,.0055,10,56,Math.PI),negro,0,y0,zc);
-  vincha.scale.set((H.ancho+.004)/H.radio,1,1);
-  [-1,1].forEach(l=>{
-    const c=add(new THREE.CylinderGeometry(.033,.033,.02,32),negro,l*(H.ancho+.006),y0,zc);c.rotation.z=Math.PI/2;
-    const pad=add(new THREE.CylinderGeometry(.03,.03,.01,32),gris,l*(H.ancho-.006),y0,zc);pad.rotation.z=Math.PI/2;
-    const ring=add(new THREE.TorusGeometry(.025,.003,8,32),acento,l*(H.ancho+.017),y0,zc);ring.rotation.y=Math.PI/2;
-  });
-  const curva=new THREE.CatmullRomCurve3([
-    new THREE.Vector3(H.ancho+.012,y0-.018,zc+.012),new THREE.Vector3(H.ancho+.004,y0-.05,zc+.05),
-    new THREE.Vector3(.055,y0-.07,zc+.095),new THREE.Vector3(.028,y0-.072,zc+.108)]);
-  add(new THREE.TubeGeometry(curva,28,.0024,8,false),negro,0,0,0);
-  add(new THREE.SphereGeometry(.008,16,12),negro,.024,y0-.072,zc+.11).scale.set(1.3,1,1);
-}
-
-/* ================= LABIOS SINCRONIZADOS CON LA VOZ =================
-   La boca se mueve palabra por palabra siguiendo los avisos del navegador
-   ("ahora empieza esta palabra"). Si la voz del equipo no da esos avisos,
-   se usa un cálculo que se va ajustando solo a la velocidad real de esa voz. */
-const VIS=['aa','E','I','O','U','PP','SS','DD','FF','kk','nn','RR','CH'];
-const ABRE={aa:1,E:.95,I:.85,O:1,U:1,PP:1,FF:1,DD:.9,kk:.85,nn:.8,RR:.8,SS:.9,CH:1};
-const JAW={aa:.45,E:.25,I:.14,O:.36,U:.16,DD:.12,kk:.16,nn:.08,RR:.12,CH:.08,SS:.04,FF:.03,PP:0};
-let cola=[],lipOn=false,msLetra=58,valores={},tPrev=performance.now();
-const mt=n=>head.mtAvatar[n];
-function letras(w){return w.replace(/[^\p{L}\d]/gu,'').length}
-function programar(palabra,ini,dur){
-  const lp=head.lipsync.es||Object.values(head.lipsync)[0];if(!lp)return;
-  const o=lp.wordsToVisemes(lp.preProcessText(palabra));if(!o.visemes.length)return;
-  const tot=o.times[o.times.length-1]+o.durations[o.durations.length-1];
-  o.visemes.forEach((v,i)=>{const t0=ini+o.times[i]/tot*dur,t1=t0+o.durations[i]/tot*dur;cola.push({v,t0,t1})});
-}
-function programarTexto(texto,ini,factor=1){
-  let t=ini;
-  for(const w of texto.split(/\s+/).filter(Boolean)){
-    const d=Math.max(150,letras(w)*msLetra*factor);programar(w,t,d);
-    t+=d+(/[.!?:]$/.test(w)?380:/[,;]$/.test(w)?200:40)*factor;
-  }
-  return t-ini;
-}
-function bucleLabios(){
-  const now=performance.now(),dt=Math.min(100,now-tPrev);tPrev=now;
-  const kSube=1-Math.exp(-dt/28),kBaja=1-Math.exp(-dt/55);cola=cola.filter(c=>c.t1>now-60);
-  const obj={};
-  for(const c of cola){if(now<c.t0-30||now>c.t1+30)continue;
-    const fade=Math.min(1,(now-c.t0+30)/70,(c.t1+30-now)/70);
-    obj[c.v]=Math.max(obj[c.v]||0,(ABRE[c.v]||.7)*Math.max(0,fade))}
-  let algo=false;
-  for(const v of VIS){
-    const m=mt('viseme_'+v);if(!m)continue;
-    const tgt=obj[v]||0,cur=valores[v]||0,nv=cur+(tgt-cur)*(tgt>cur?kSube:kBaja);
-    valores[v]=nv<.01&&!tgt?0:nv;
-    if(valores[v]>0||lipOn){m.realtime=valores[v];m.needsUpdate=true;algo=true}
-  }
-  const j=mt('jawOpen');
-  if(j){let tj=0;for(const v in obj)tj=Math.max(tj,(JAW[v]||0)*obj[v]);
-    valores.jaw=(valores.jaw||0)+(tj-(valores.jaw||0))*kSube;
-    if(valores.jaw>.005||lipOn){j.realtime=valores.jaw;j.needsUpdate=true}}
-  if(!lipOn&&!algo&&!cola.length){
-    for(const v of VIS){const m=mt('viseme_'+v);if(m&&m.realtime!==null){m.realtime=null;m.needsUpdate=true}}
-    if(j&&j.realtime!==null){j.realtime=null;j.needsUpdate=true}
-  }
-  requestAnimationFrame(bucleLabios);
-}
-requestAnimationFrame(bucleLabios);
-
-A.speak=(texto,utterance)=>new Promise(res=>{
-  let listo=false,inicio=0,conAvisos=false,respaldo=null;
-  const gestos=['index','side','shrug'];
-  const fin=()=>{if(listo)return;listo=true;clearTimeout(respaldo);lipOn=false;cola=[];head.isSpeaking=false;res()};
-  const empezar=()=>{
-    inicio=performance.now();lipOn=true;head.isSpeaking=true;
-    if(Math.random()<.35)try{head.playGesture(gestos[Math.floor(Math.random()*gestos.length)],1.6)}catch(e){}
-    // Si en 250 ms no llegan avisos de palabras, mueve la boca con el cálculo
-    respaldo=setTimeout(()=>{if(!conAvisos&&!listo)programarTexto(texto,inicio+250-250)},250);
-  };
-  if(utterance){
-    utterance.onstart=empezar;
-    utterance.onboundary=e=>{
-      if(e.name&&e.name!=='word')return;
-      const now=performance.now();
-      if(!conAvisos){conAvisos=true;cola=[]}
-      const resto=texto.slice(e.charIndex);const m=resto.match(/^\S+/);if(!m)return;
-      const w=m[0],len=e.charLength||w.length;
-      cola=cola.filter(c=>c.t0<now);
-      programar(w.slice(0,Math.max(len,1)),now,Math.max(140,letras(w)*msLetra));
-    };
-    utterance.onend=()=>{
-      // Aprende la velocidad real de esta voz para las próximas frases
-      const real=performance.now()-inicio,n=letras(texto);
-      if(inicio&&n>8){const pausas=(texto.match(/[.!?:]/g)||[]).length*380+(texto.match(/[,;]/g)||[]).length*200;
-        const est=Math.max(30,Math.min(110,(real-pausas)/n));msLetra=msLetra*.5+est*.5}
-      fin();
-    };
-    utterance.onerror=fin;
-    speechSynthesis.speak(utterance);
-    setTimeout(fin,letras(texto)*130+6000);
-  }else{empezar();clearTimeout(respaldo);const d=programarTexto(texto,performance.now());setTimeout(fin,d+150)}
-});
-A.stop=()=>{lipOn=false;cola=[];try{head.isSpeaking=false}catch(e){}};
-A.mood=m=>{try{head.setMood(m==='seria'?'neutral':'happy')}catch(e){}};
-A.saludo=()=>{try{head.playGesture('handup',2.5)}catch(e){}};
-A.desbloquear=()=>{try{head.audioCtx.resume()}catch(e){}};
-// Mirada: como máximo una orden cada 1,2 s y solo si está quieto (muchas órdenes seguidas lo hacían ver cortado)
-let ultimaMirada=0;
-stage.addEventListener('pointerdown',e=>{const now=performance.now();if(A.ok&&!head.isSpeaking&&now-ultimaMirada>1200){ultimaMirada=now;head.lookAt(e.clientX,e.clientY,900)}},{passive:true});
+})();
 </script>
-
 
 <script src="entrenamiento.js"></script>
 <script>

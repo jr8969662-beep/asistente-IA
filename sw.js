@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que funcione sin internet.
 // Cuando cambies algo en la página, subí el número de versión (v1 -> v2).
-const CACHE = 'grooming-salta-v13';
+const CACHE = 'grooming-salta-v14';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -9,26 +9,11 @@ const ARCHIVOS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './avatars/leo.glb',
-  './modules/dynamicbones.mjs',
   './modules/lipsync-es.mjs',
-  './modules/playback-worklet.js',
-  './modules/retargeter.mjs',
-  './modules/talkinghead.mjs',
-  './vendor/three/examples/jsm/libs/fflate.module.js',
-  './vendor/three/examples/jsm/libs/meshopt_decoder.module.js',
-  './vendor/three/examples/jsm/libs/stats.module.js',
-  './vendor/three/examples/jsm/curves/NURBSCurve.js',
-  './vendor/three/examples/jsm/curves/NURBSUtils.js',
-  './vendor/three/examples/jsm/controls/OrbitControls.js',
-  './vendor/three/examples/jsm/loaders/DRACOLoader.js',
-  './vendor/three/examples/jsm/loaders/FBXLoader.js',
-  './vendor/three/examples/jsm/loaders/GLTFLoader.js',
-  './vendor/three/examples/jsm/environments/RoomEnvironment.js',
-  './vendor/three/examples/jsm/utils/BufferGeometryUtils.js',
-  './vendor/three/examples/jsm/utils/SkeletonUtils.js',
-  './vendor/three/build/three.core.js',
-  './vendor/three/build/three.module.js'
+  './leo/leo-base.webp',
+  './leo/leo-brazo.webp',
+  './leo/leo-irisL.webp',
+  './leo/leo-irisR.webp'
 ];
 
 self.addEventListener('install', e => {

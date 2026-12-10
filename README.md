@@ -1,40 +1,21 @@
 # Asistente Grooming Salta
 
 Guía interactiva gratuita, sin IA, para saber qué hacer ante un caso de grooming en Salta.
-La presenta **Leo**, un guía 3D realista que habla en voz alta, mueve los labios, gesticula y mira a la persona.
+La presenta **Leo**, un oficial animado en 2D que habla en voz alta, mueve la boca sincronizada con la voz, parpadea, saluda con la mano y sigue el cursor con la mirada.
 Se instala en el celular y funciona sin internet.
 
 Publicada con GitHub Pages: `https://jr8969662-beep.github.io/asistente-IA/`
 
 ## Archivos
-- `index.html`: la app (textos, diseño, guía y conexión con Leo).
-- `avatars/leo.glb`: el modelo 3D de Leo. **Ahora hay uno provisorio** (libre, CC0); reemplazalo por el tuyo.
-- `modules/`: TalkingHead (animación, gestos y labios) y `lipsync-es.mjs` (labios en español).
-- `vendor/three/`: librería 3D Three.js, incluida para que funcione sin internet.
+- `index.html`: la app (diseño, chat, guía y animación de Leo).
+- `entrenamiento.js`: las respuestas que Leo sabe dar (se edita fácil, ver abajo).
+- `leo/`: las piezas de la imagen de Leo: `leo-base.webp` (cuerpo, sin fondo), `leo-brazo.webp` (brazo que saluda) y `leo-iris*.webp` (ojos que siguen el cursor). La boca se dibuja en vivo.
+- `modules/lipsync-es.mjs`: convierte el texto en formas de boca en español.
 - `manifest.json`, `sw.js`, íconos: instalación y modo sin internet.
 
-## Cómo crear a Leo con Blender + MPFB (gratis)
-Instrucciones completas (en inglés, con imágenes):
-https://github.com/met4citizen/TalkingHead/blob/main/blender/MPFB/MPFB.md
-
-Resumen:
-1. Instalá **Blender** y, desde `Edit → Preferences → Get extensions`, la extensión **MPFB**.
-2. En la pestaña MPFB → `System and resources → Web resources → Asset packs`, descargá e instalá
-   "MakeHuman system assets" y, **muy importante**, "Visemes 02" y "Faceunits 01" (son los gestos de la boca y la cara).
-3. Instalá el complemento de TalkingHead (`talkinghead-addon.py`) y cargá el esqueleto
-   `talkinghead.mpfbskel` y los pesos `talkinghead.mhw`, como explica la guía.
-4. `New human → From scratch`: elegí **Gender masculino**, edad, altura, cara. Agregá el esqueleto
-   "Custom: talkinghead", piel, ojos, cejas, dientes, lengua, pelo corto y ropa (por ejemplo, camisa o chomba).
-5. Exportá: `Operations → Export copy` con las opciones de visemas ARKit y Meta tildadas, y después
-   `File → Export → glTF 2.0 (.glb)`. Guardalo como `leo.glb`.
-
-## Cómo poner tu modelo
-1. (Recomendado) Achicalo para que cargue rápido en el celular. Con Node instalado:
-   `npx @gltf-transform/cli optimize leo.glb leo-chico.glb --compress meshopt --texture-compress webp --texture-size 1024 --simplify false --join false --instance false --flatten false --weld false`
-2. Reemplazá `avatars/leo.glb` por tu archivo (con ese mismo nombre).
-3. En `index.html`, buscá `const AVATAR=` y cambiá `body:'F'` por `body:'M'`.
-4. Si el auricular queda corrido, ajustá los números de `const AJUSTE=` (están en metros).
-5. Subí la versión en `sw.js` (`grooming-salta-v5` → `v6`) para que los celulares se actualicen.
+## Cómo cambiar la imagen de Leo
+Las piezas se generaron a partir de una ilustración de 864 × 1152 px. Si cambiás la ilustración, hay que volver a recortar
+el brazo, los ojos y la boca y actualizar las coordenadas del objeto `G` en `index.html` (pedíselo a Claude con la imagen nueva).
 
 ## Cómo entrenar a Leo (que responda lo que vos quieras)
 Abrí `entrenamiento.js`. Cada bloque es una respuesta:
@@ -64,7 +45,6 @@ En `index.html`, buscá `const N={`. Cada pantalla tiene `t` (título), `p` (int
 - Que lo revise alguien del área legal o de niñez.
 
 ## Créditos y licencias
-- TalkingHead, de Mika Suominen. Licencia MIT (`modules/LICENSE-TalkingHead.txt`).
-- Three.js. Licencia MIT (`vendor/three/LICENSE`).
-- Modelo provisorio: hecho con Blender + MPFB (MakeHuman), CC0. Proviene de los ejemplos de TalkingHead.
+- Ilustración de Leo: aportada por el autor del proyecto.
+- `lipsync-es.mjs` sigue el formato de los módulos de lip-sync de TalkingHead (Mika Suominen, licencia MIT).
 - La voz es la del navegador del usuario (Web Speech API): no tiene costo ni envía datos a terceros desde la app.
