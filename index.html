@@ -462,7 +462,7 @@ function burbuja(n){
   abajo();
 }
 async function responder(id,extra){
-  callar();const miTurno=turno;
+  sinEntender=0;callar();const miTurno=turno;
   const n=N[id]||N.inicio;actual=id;
   if(id==='adulto'||id.startsWith('a_'))perfil='adulto';if(id==='joven'||id.startsWith('j_'))perfil='joven';
   await escribiendo(500+Math.min(900,(n.t||'').length*12));
@@ -497,13 +497,15 @@ async function textoSimple(txt,chips,alerta){
   callar();const miTurno=turno;
   await escribiendo(600);if(miTurno!==turno)return;
   burbuja({p:txt,go:chips,a:alerta?1:0});A().mood(alerta?'seria':'feliz');
+  // Recordar el tema para poder seguir la conversación ("¿y ahora?")
+  const tema=(chips||[]).map(c=>c[1]).find(d=>N[d]&&N[d].t&&!d.startsWith('x_'));if(tema)actual=tema;
   await decir(txt,miTurno);
 }
 
 /* ---------- Entender lo que escribe la persona (sin IA, por palabras clave) ---------- */
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ñ\s]/g,' ').replace(/\s+/g,' ').trim();
 const TEMAS={
-  emergencia:['esta en la puerta','afuera de mi casa','en la puerta de mi casa','me esta siguiendo','me encerro','no me deja ir','estoy con el ahora','me llevo','me subio a un auto','no sabemos donde esta','no volvio','no aparece','esta desaparecid','se escapo con','se fue a encontrar','fue a verlo','me esta buscando','me quiere matar','me va a matar','me pego','me esta golpeando','peligro','urgente','ahora mismo','esta aca','esta afuera','me esta esperando','me espera','viene a mi casa','viene para aca','sabe donde vivo','me quiere hacer dano','me va a hacer dano','lastimar','matar','auxilio','socorro','me siguio','me sigue','se lo llevo','se fue con','no vuelve','desaparec'],
+  emergencia:['esta en la puerta','afuera de mi casa','en la puerta de mi casa','me esta siguiendo','me encerro','no me deja ir','estoy con el ahora','me llevo','me subio a un auto','no sabemos donde esta','no volvio','no aparece','esta desaparecid','se escapo con','se fue a encontrar','fue a verlo','me esta buscando','me quiere matar','me va a matar','me pego','me esta golpeando','peligro','urgente','ahora mismo','esta aca','esta afuera','me esta esperando','me espera','viene a mi casa','viene para aca','sabe donde vivo','me quiere hacer dano','me va a hacer dano','lastimar','matar','auxilio','socorro','me siguio hasta','me sigue por la calle','me sigue en la calle','se lo llevo','se fue con','no vuelve','desaparec'],
   extorsion:['me escrachan','me va a escrachar','va a mandar a mis','va a mostrar','me chantajea','me pide plata','sextorsion','si no le paso mas','difunde','viralizar','las va a subir','las va a pasar','va a subir','me extorsiona','me amenazo','me amenazan','me presiona','me exige','alias','mercado pago','amenaz','extors','chantaj','publicar','publica','subir las fotos','subirlas','difundir','escrache','pasarle a todos','mandarle a mis','si no le mando','si no le paso','pagar','plata','dinero','transfer','me obliga','me presiona'],
   encuentro:['me quiere conocer','tomar algo','me pasa a buscar','me viene a buscar','me espera a la salida','salir juntos','ir a su casa','venga a mi casa','me invita a su casa','nos encontremos','encontrarnos','quiere ver','me quiere ver','nos veamos','que nos veamos','verla','verlo','encontrar','encuentro','verme','vernos','juntarnos','conocernos','en persona','cita','quedamos','quede','quiere que vaya','me invito','salir con','pasar a buscar','me busca'],
   fotos:['nudes','fotito','sin remera','en bolas','desnuda','desnudo','partes intimas','fotos hot','subidas de tono','ropa interior','bikini','que me muestre','mostrarle','video intimo','me pide fotos','pide fotos','foto','video','desnud','intim','pack','nude','camara','sin ropa','sacarme','que me saque','imagen','sexting','partes'],
@@ -566,13 +568,49 @@ function buscarEntrenamiento(txt){
   return mejor;
 }
 
-let pendiente=null;
+let pendiente=null,sinEntender=0;
+/* Qué conviene hacer después de cada tema */
+const SIGUE={a_sospecha:'pruebas',a_fotos:'pruebas',a_extorsion:'pruebas',a_encuentro:'denuncia',a_hablar:'denuncia',
+  j_fotos:'j_contar',j_extorsion:'j_contar',j_raro:'j_contar',j_encuentro:'j_contar',j_contar:'pruebas',
+  pruebas:'denuncia',denuncia:'prevencion',emergencia:'pruebas',prevencion:'inicio'};
+const NOMBRE={pruebas:'guardar las pruebas',denuncia:'hacer la denuncia',j_contar:'contárselo a un adulto de confianza',prevencion:'prevenir que vuelva a pasar',a_hablar:'hablar con el chico o la chica'};
+function seguimiento(txt,r,ent){
+  const s=norm(txt),cortas=s.split(' ').length<=6;
+  if(!cortas||(r.tipo==='nodo'&&r.id==='emergencia')||(ent&&ent.e.urgente))return null;
+  const sig=SIGUE[actual];
+  if(/^(y )?(ahora|despues|y despues|que sigue|que mas|que hago ahora|y ahora que|que hago despues|siguiente|sigo|y)\b/.test(s)&&sig==='inicio')
+    return textoSimple('Ya repasamos lo más importante. Si pasa algo nuevo o te surge otra duda, escribime. Y ante cualquier peligro, llamá al 911.',[['Hablar con una persona (102)','tel:102'],['Volver al inicio','inicio']]);
+  if(/^(y )?(ahora|despues|y despues|que sigue|que mas|que hago ahora|y ahora que|que hago despues|siguiente|sigo|y)\b/.test(s)&&sig){
+    return responder(sig,'Lo que sigue es '+(NOMBRE[sig]||'esto')+'.');}
+  if(/^(ya )?(lo |la |las |los )?(hice|guarde|saque|bloquee|denuncie|conte|le conte|hable|lo hable|esta|listo ya|ya esta)\b|^ya (lo |las )?(hice|guarde|saque|bloquee|denuncie|conte)/.test(s)){
+    const prox=sig&&sig!=='inicio'?sig:'prevencion';
+    return textoSimple('¡Muy bien hecho! Eso es muy importante. El siguiente paso es '+(NOMBRE[prox]||'seguir los pasos')+'.',[[prox==='prevencion'?'Señales de alerta':'Ver cómo',prox],['Volver al inicio','inicio']]);}
+  if(/^(si|sí|dale|bueno|ok|okey|de acuerdo|claro)$/.test(s)&&sig&&sig!=='inicio'&&actual!=='inicio')
+    return responder(sig,'Perfecto. Sigamos con '+(NOMBRE[sig]||'el próximo paso')+'.');
+  return null;
+}
+/* Cuando no se reconoce el mensaje: igual responde con algo útil, y cambia la forma de preguntar */
+function respaldo(txt){
+  sinEntender++;
+  const quien=perfil==='joven'?'vos':perfil==='adulto'?'el chico o la chica':'vos o el chico';
+  const opciones=[
+    'Te leo. Para ayudarte mejor contame un poco más: ¿quién le escribe a '+quien+', por qué aplicación, y qué le pide? Mientras tanto, lo más importante: no responder, no mandar fotos y no borrar nada.',
+    'Gracias por contarme. Puede que no lo haya entendido del todo, pero no te dejo solo con esto. ¿Se parece a alguna de estas situaciones?',
+    'Quiero ayudarte bien. Si no encontrás cómo decirlo, elegí la opción más parecida o escribilo con otras palabras. Si hay peligro ahora, llamá al nueve once.'
+  ];
+  const t=opciones[(sinEntender-1)%opciones.length];
+  const chips=[['Le piden fotos o videos','x_fotos'],['Amenazas o extorsión','x_extorsion'],['Quiere encontrarse','x_encuentro'],['Mensajes raros','x_raro'],['Cómo guardar pruebas','pruebas'],['Cómo denunciar','denuncia']];
+  if(sinEntender>=3)chips.push(['Hablar con una persona (102)','tel:102']);
+  return textoSimple(t,chips);
+}
 async function recibir(txt){
   txt=txt.trim();if(!txt)return;
   desbloquear();mensajeUsuario(txt);
   if(pendiente){const s=norm(txt),corta=s.split(' ').length<=5;const q=!corta?null:/adult|grande|mama|papa|docente|profe|madre|padre/.test(s)?'adulto':/chic|adolesc|menor|joven|nene|nena|tengo/.test(s)?'joven':null;
     const p=pendiente;pendiente=null;if(q){perfil=q;return responder(p[q])}}
   const r=entender(txt),ent=buscarEntrenamiento(txt);
+  // Seguimiento de la conversación ("¿y ahora?", "ya lo hice", "no puedo"...)
+  const seg=seguimiento(txt,r,ent);if(seg)return seg;
   // Riesgo para la vida: siempre primero
   if(ent&&ent.e.urgente)return textoSimple(ent.e.respuesta,ent.e.botones,true);
   if(r.tipo==='nodo'&&r.id==='emergencia')return responder('emergencia');
@@ -582,8 +620,7 @@ async function recibir(txt){
   if(r.tipo==='gracias')return textoSimple('De nada. Si necesitás algo más, escribime. Y recordá: si hay peligro, llamá al 911.',[['Volver al inicio','inicio']]);
   if(r.tipo==='quien'){pendiente=r.tema;return textoSimple('Entiendo. Para orientarte mejor: ¿sos una persona adulta o sos chico, chica o adolescente?',[['Soy adulto o adulta','x_adulto'],['Soy chico, chica o adolescente','x_joven']])}
   if(r.tipo==='nodo')return responder(r.id);
-  return textoSimple('No estoy seguro de haber entendido. Podés contarme con otras palabras (por ejemplo: "le piden fotos a mi hija" o "me amenaza con publicar algo"), o elegir una opción:',
-    [['Le piden fotos o videos','x_fotos'],['Lo amenazan con publicar algo','x_extorsion'],['Quiere encontrarse con alguien','x_encuentro'],['Cómo hago la denuncia','denuncia'],['Cómo guardo las pruebas','pruebas']]);
+  return respaldo(txt);
 }
 // Atajos de los botones del "no entendí" y de la pregunta adulto/joven
 N.x_adulto={};N.x_joven={};N.x_fotos={};N.x_extorsion={};N.x_encuentro={};

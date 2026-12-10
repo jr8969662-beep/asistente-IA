@@ -54,7 +54,7 @@ window.ENTRENAMIENTO = [
   /* ==================== CHARLA BÁSICA ==================== */
 
   {
-    frases: ['hola', 'holis', 'buenas', 'buen dia', 'buenos dias', 'buenas tardes', 'buenas noches', 'hey', 'que tal', 'hola leo', 'hola que tal', 'alo', 'holaa', 'holaaa', 'hola buenas', 'hola buen dia', 'hello', 'hi', 'que onda', 'q onda', 'wenas', 'ey', 'buenas leo', 'hola como estas'],
+    frases: ['hola', 'holis', 'buenas', 'buen dia', 'buenos dias', 'buenas tardes', 'buenas noches', 'hey', 'que tal', 'hola leo', 'hola que tal', 'alo', 'holaa', 'holaaa', 'hola buenas', 'hola buen dia', 'hello', 'hi', 'que onda', 'q onda', 'wenas', 'ey', 'buenas leo', 'hola como estas', 'holi', 'holaaaa', 'buenass', 'buen dia como estas', 'hola necesito ayuda', 'hola me ayudas', 'hola leo como estas'],
     respuesta: 'Hola. Estoy para ayudarte. Contame con tus palabras qué está pasando, o elegí una de las consultas.',
     botones: B_CONSULTAS
   },
@@ -69,7 +69,7 @@ window.ENTRENAMIENTO = [
     botones: [['Llamar a la Línea 102', 'tel:102'], ['Cómo denunciar', 'denuncia']]
   },
   {
-    frases: ['gracias', 'muchas gracias', 'mil gracias', 'genial gracias', 'ok gracias', 'buenisimo', 'me ayudaste', 'grax', 'graciass', 'gracias leo', 'te agradezco', 're util', 'me sirvio', 'muy amable'],
+    frases: ['gracias', 'muchas gracias', 'mil gracias', 'genial gracias', 'ok gracias', 'buenisimo', 'me ayudaste', 'grax', 'graciass', 'gracias leo', 'te agradezco', 're util', 'me sirvio', 'muy amable', 'muchisimas gracias', 'gracias por ayudarme', 'gracias por escucharme', 'sos un genio', 'te pasaste'],
     respuesta: 'De nada. Si necesitás algo más, escribime. Y recordá: si hay peligro, llamá al 911.'
   },
   {
@@ -82,7 +82,7 @@ window.ENTRENAMIENTO = [
     botones: [['Cómo guardar pruebas', 'pruebas'], ['Cómo denunciar', 'denuncia']]
   },
   {
-    frases: ['ayuda', 'ayudame', 'necesito ayuda', 'no se que hacer', 'que hago', 'que tengo que hacer', 'estoy desesperado', 'estoy desesperada', 'por favor ayuda', 'ayudaa', 'necesito ayuda urgente', 'me pueden ayudar', 'podes ayudarme', 'me ayudas', 'no se a quien recurrir', 'a quien acudo', 'que debo hacer', 'q hago', 'que hacemos', 'estoy perdido', 'estoy perdida', 'no se por donde empezar', 'me pasa algo'],
+    frases: ['ayuda', 'ayudame', 'necesito ayuda', 'no se que hacer', 'que hago', 'que tengo que hacer', 'estoy desesperado', 'estoy desesperada', 'por favor ayuda', 'ayudaa', 'necesito ayuda urgente', 'me pueden ayudar', 'podes ayudarme', 'me ayudas', 'no se a quien recurrir', 'a quien acudo', 'que debo hacer', 'q hago', 'que hacemos', 'estoy perdido', 'estoy perdida', 'no se por donde empezar', 'me pasa algo', 'ayudenme', 'auxilio no se que hacer', 'necesito que me ayuden', 'me podes dar una mano', 'estoy en problemas', 'me meti en un problema', 'me pasa algo feo'],
     respuesta: 'Estoy para ayudarte. Si hay un peligro ahora mismo, llamá al 911. Si no, contame qué pasó con tus palabras, o elegí lo que más se parece.',
     botones: [['Hay peligro ahora', 'emergencia'], ['Le piden fotos o videos', 'x_fotos'], ['Amenazas o extorsión', 'x_extorsion'], ['Mensajes sospechosos', 'x_raro']]
   },
@@ -152,13 +152,13 @@ window.ENTRENAMIENTO = [
 
   {
     prioridad: true,
-    frases: ['es mi culpa', 'fue mi culpa', 'yo tuve la culpa', 'yo le mande', 'yo acepte', 'soy un tonto', 'soy una tonta', 'que estupido', 'que estupida', 'me lo busque', 'me siento culpable', 'me arrepiento', 'la cague', 'soy un idiota', 'soy una idiota', 'me deje enganar', 'cai como un boludo', 'cai como una boluda', 'como pude ser tan tonto', 'como pude ser tan tonta', 'yo lo provoque', 'yo empece', 'yo le segui la charla', 'soy una estupida'],
+    frases: ['es mi culpa', 'fue mi culpa', 'yo tuve la culpa', 'yo le mande', 'yo acepte', 'soy un tonto', 'soy una tonta', 'que estupido', 'que estupida', 'me lo busque', 'me siento culpable', 'me arrepiento', 'la cague', 'soy un idiota', 'soy una idiota', 'me deje enganar', 'cai como un boludo', 'cai como una boluda', 'como pude ser tan tonto', 'como pude ser tan tonta', 'yo lo provoque', 'yo empece', 'yo le segui la charla', 'soy una estupida', 'me lo merezco', 'soy tonta por creerle', 'soy tonto por creerle', 'como no me di cuenta', 'me engano'],
     respuesta: 'No es tu culpa. El adulto es el que hizo algo mal y el que cometió un delito, aunque vos hayas respondido o mandado algo. Muchos chicos y chicas pasan por esto, y se puede resolver. Lo más importante ahora es contarle a un adulto de confianza.',
     botones: [['No me animo a contarle a nadie', 'j_contar'], ['Llamar a la Línea 102', 'tel:102']]
   },
   {
     prioridad: true,
-    frases: ['tengo miedo', 'estoy asustado', 'estoy asustada', 'tengo mucho miedo', 'no puedo dormir', 'estoy mal', 'me siento mal', 'no paro de llorar', 'estoy angustiado', 'estoy angustiada', 'estoy nervioso', 'estoy nerviosa', 'tengo panico', 'no puedo parar de pensar', 'tengo ansiedad', 'estoy triste', 'me siento sucio', 'me siento sucia', 'no quiero ir al colegio', 'no quiero salir', 'tengo pesadillas', 'estoy re mal', 'estoy horrible', 'me siento una basura'],
+    frases: ['tengo miedo', 'estoy asustado', 'estoy asustada', 'tengo mucho miedo', 'no puedo dormir', 'estoy mal', 'me siento mal', 'no paro de llorar', 'estoy angustiado', 'estoy angustiada', 'estoy nervioso', 'estoy nerviosa', 'tengo panico', 'no puedo parar de pensar', 'tengo ansiedad', 'estoy triste', 'me siento sucio', 'me siento sucia', 'no quiero ir al colegio', 'no quiero salir', 'tengo pesadillas', 'estoy re mal', 'estoy horrible', 'me siento una basura', 'tengo mucho miedo de lo que pueda pasar', 'no paro de temblar', 'estoy en shock', 'me siento horrible', 'no puedo concentrarme', 'lloro todo el tiempo'],
     respuesta: 'Es normal sentir miedo o angustia con algo así, y está bien pedir ayuda. No estás solo ni sola. Contale a un adulto de confianza hoy. Si querés hablar con alguien ahora, la Línea 102 es gratuita. Si sentís que no podés más, llamá al 0800-999-0091, que atiende las 24 horas.',
     botones: [['Llamar a la Línea 102', 'tel:102'], ['Llamar al 0800-999-0091', 'tel:08009990091'], ['No me animo a contarle a nadie', 'j_contar']]
   },
@@ -436,6 +436,174 @@ window.ENTRENAMIENTO = [
     frases: ['prevenir', 'como prevenir', 'como lo prevengo', 'consejos', 'tips', 'como me cuido', 'como cuidarme en internet', 'como cuidar a mis hijos'],
     respuesta: 'Algunos consejos: perfiles privados, no aceptar desconocidos, no pasar a otra app con alguien que conociste online, nunca mandar fotos íntimas, no compartir dónde vivís ni tu escuela, y contar enseguida si alguien te incomoda. Para los adultos: hablar seguido y sin juzgar.',
     botones: [['Señales de alerta', 'prevencion'], ['Qué apps usan', 'prevencion']]
+  },
+  /* ==================== MÁS CONVERSACIONES ==================== */
+
+  /* --- Para empezar a hablar --- */
+  {
+    frases: ['estas ahi', 'hay alguien', 'me escuchas', 'me lees', 'hola hay alguien', 'alguien me puede ayudar', 'necesito hablar', 'puedo contarte algo', 'te puedo contar algo', 'te puedo preguntar algo', 'puedo preguntar algo', 'una consulta', 'tengo una pregunta', 'tengo una duda'],
+    respuesta: 'Sí, acá estoy. Podés contarme lo que quieras, con tus palabras y a tu ritmo. No hace falta que des nombres. ¿Qué está pasando?',
+    botones: B_CONSULTAS
+  },
+  {
+    prioridad: true,
+    frases: ['no se como empezar', 'no se como explicarlo', 'no se por donde empezar', 'me cuesta escribir esto', 'me da miedo escribir esto', 'no se si contarte', 'es dificil de explicar'],
+    respuesta: 'Tranquilo o tranquila, no hay apuro. Podés empezar por lo más simple: ¿alguien te escribe por internet y te hace sentir incómodo o incómoda? Si querés, tocá la opción que más se parezca.',
+    botones: [['Alguien me pide fotos', 'x_fotos'], ['Me amenaza', 'x_extorsion'], ['Me habla raro', 'x_raro'], ['Quiere encontrarse conmigo', 'x_encuentro']]
+  },
+  {
+    prioridad: true,
+    frases: ['es secreto lo que te cuento', 'no le digas a nadie', 'que quede entre nosotros', 'no se lo cuentes a nadie', 'no le vas a decir a nadie', 'vas a avisar a la policia', 'le vas a contar a mis papas'],
+    respuesta: 'Yo no le cuento nada a nadie: esta conversación no se guarda ni se envía a ningún lado. Pero para que esto se resuelva, es importante que lo sepa un adulto de confianza. Contarlo no te mete en problemas: te protege.',
+    botones: [['No me animo a contarle a nadie', 'j_contar']]
+  },
+
+  /* --- Chicos y chicas muy chicos --- */
+  {
+    prioridad: true,
+    frases: ['tengo 8', 'tengo 9', 'tengo 10', 'tengo 11', 'tengo 12', 'tengo 8 anos', 'tengo 9 anos', 'tengo 10 anos', 'tengo 11 anos', 'tengo 12 anos', 'soy chiquito', 'soy chiquita', 'estoy en la primaria', 'voy a la primaria'],
+    respuesta: 'Sos muy valiente por escribir. Si alguien que conociste por internet o en un juego te pide fotos, secretos o verte, no le contestes más y contale ya a tu mamá, tu papá, tu seño o un grande de confianza. Vos no hiciste nada malo.',
+    botones: [['No me animo a contarle a nadie', 'j_contar'], ['Llamar a la Línea 102', 'tel:102']]
+  },
+
+  /* --- Vínculo con el acosador --- */
+  {
+    prioridad: true,
+    frases: ['lo extrano', 'la extrano', 'yo lo quiero', 'lo quiero mucho', 'lo amo', 'es bueno conmigo', 'me trata bien', 'es el unico que me escucha', 'no quiero perderlo', 'no quiero que lo metan preso', 'no quiero que le pase nada', 'no es malo', 'el no es malo'],
+    respuesta: 'Es normal sentir cariño por alguien que te trató bien y te escuchó; justamente así actúan estas personas, para ganarse la confianza. Lo que sientas no está mal. Pero un adulto que busca algo así con un menor te está haciendo daño. Hablar con un adulto de confianza o con la Línea 102 te puede ayudar a ordenar lo que sentís.',
+    botones: [['Llamar a la Línea 102', 'tel:102'], ['No me animo a contarle a nadie', 'j_contar']]
+  },
+
+  /* --- Cuando el acosador insiste --- */
+  {
+    prioridad: true,
+    frases: ['me sigue escribiendo', 'me vuelve a escribir', 'volvio a escribir', 'me escribio de nuevo', 'me creo otra cuenta', 'se hizo otra cuenta', 'me escribe desde otro numero', 'me escribe de otra cuenta', 'no para de escribirme', 'me escribe todos los dias', 'me llena de mensajes'],
+    respuesta: 'No le respondas, aunque insista. Guardá capturas también de las cuentas nuevas o números nuevos (eso sirve mucho para la investigación) y bloquealos después de guardar todo. Si ya hiciste la denuncia, agregá estos nuevos contactos a la causa.',
+    botones: [['Cómo guardar pruebas', 'pruebas'], ['Cómo denunciar', 'denuncia']]
+  },
+  {
+    prioridad: true,
+    frases: ['me llamo por telefono', 'me llama por telefono', 'me hizo una llamada', 'me mando un audio', 'me manda audios', 'me llamo por whatsapp'],
+    respuesta: 'No atiendas ni contestes los audios. Si podés, sacá captura del registro de llamadas y de los audios (sin reenviarlos), y anotá el número. Contale a un adulto de confianza. Si te amenaza o dice que te va a buscar, llamá al 911.',
+    botones: [['Cómo guardar pruebas', 'pruebas'], ['Llamar al 911', 'tel:911']]
+  },
+  {
+    prioridad: true,
+    frases: ['me dejo de hablar', 'me bloqueo el', 'desaparecio', 'borro su cuenta', 'ya no me escribe'],
+    respuesta: 'Aunque haya desaparecido, lo que pasó igual se puede denunciar, y es importante hacerlo: puede estar haciendo lo mismo con otros chicos. Anotá todo lo que recuerdes (usuario, app, fechas) y juntá las capturas que tengas.',
+    botones: [['Cómo denunciar', 'denuncia'], ['Cómo guardar pruebas', 'pruebas']]
+  },
+
+  /* --- Plataformas --- */
+  {
+    prioridad: true,
+    frases: ['en free fire', 'por free fire', 'en roblox', 'por roblox', 'en minecraft', 'en fortnite', 'jugando online', 'en un juego', 'en el juego', 'por discord', 'en discord', 'en un servidor de discord'],
+    respuesta: 'En los juegos con chat pasa mucho: alguien se hace amigo, regala cosas del juego y después pide pasar a otra app o pide fotos. Guardá capturas del chat y del nombre de usuario, usá la opción "Reportar" del juego, y contale a un adulto de confianza. Si te pidió fotos o encontrarse, hay que denunciar.',
+    botones: [['Cómo guardar pruebas', 'pruebas'], ['Cómo denunciar', 'denuncia']]
+  },
+  {
+    prioridad: true,
+    frases: ['en tiktok', 'por tiktok', 'en un vivo', 'en un live', 'en instagram', 'por instagram', 'por insta', 'en snapchat', 'por snapchat', 'por telegram', 'en telegram', 'en un grupo de whatsapp', 'por facebook', 'por messenger'],
+    respuesta: 'En cualquier red se puede denunciar la cuenta desde los tres puntos o el perfil, con la opción "Denunciar". Antes, guardá capturas del perfil (con el usuario o el link) y del chat. Si te pidió fotos, te amenazó o quiere verte, además hay que hacer la denuncia policial.',
+    botones: [['Cómo guardar pruebas', 'pruebas'], ['Cómo denunciar', 'denuncia']]
+  },
+
+  /* --- Extorsión con dinero --- */
+  {
+    prioridad: true,
+    frases: ['le pague', 'ya le pague', 'le transferi', 'me pide plata', 'me pide dinero', 'me pide criptomonedas', 'me pide una transferencia', 'me pidio un alias', 'me pide que le cargue', 'me pide tarjetas de regalo', 'me pide giftcards'],
+    respuesta: 'No pagues más: casi siempre vuelven a pedir. Guardá los comprobantes, el alias o la cuenta a la que pide la plata y las capturas de las amenazas. Todo eso sirve para la denuncia. Si sos menor, contale a un adulto hoy mismo.',
+    botones: [['Lo amenazan', 'x_extorsion'], ['Cómo denunciar', 'denuncia']]
+  },
+
+  /* --- Imágenes falsas --- */
+  {
+    prioridad: true,
+    frases: ['fotos falsas', 'montaje', 'hicieron fotos con ia', 'me desnudaron con ia', 'inteligencia artificial', 'deepfake', 'editaron mi foto', 'pusieron mi cara', 'trucaron una foto'],
+    respuesta: 'Aunque las imágenes sean falsas o hechas con inteligencia artificial, el daño es real y se puede denunciar. Guardá capturas de dónde aparecen y quién las comparte, denunciá las publicaciones en cada app para que las bajen, y hacé la denuncia policial. No es tu culpa.',
+    botones: [['Cómo denunciar', 'denuncia'], ['Llamar a la Línea 102', 'tel:102']]
+  },
+
+  /* --- Bullying y otras violencias --- */
+  {
+    prioridad: true,
+    frases: ['me hacen bullying', 'me molestan en el colegio', 'me cargan', 'ciberbullying', 'ciberacoso', 'se burlan de mi', 'me insultan en el grupo', 'me excluyen'],
+    respuesta: 'Lo que contás suena a bullying o ciberacoso entre compañeros, que también es grave. Guardá capturas de los mensajes, contale a un adulto de confianza y a alguien de la escuela (preceptor, gabinete o directivos) para que intervengan. La Línea 102 también te puede orientar.',
+    botones: [['Llamar a la Línea 102', 'tel:102'], ['Cómo guardar pruebas', 'pruebas']]
+  },
+  {
+    prioridad: true,
+    frases: ['mi papa me pega', 'mi mama me pega', 'me pegan en mi casa', 'me maltratan', 'violencia en mi casa', 'en mi casa me lastiman', 'mi padrastro me pega'],
+    respuesta: 'Nadie tiene derecho a lastimarte, y menos en tu casa. Si estás en peligro ahora, llamá al 911. Si no, llamá a la Línea 102, que es gratuita y te orienta, o contale a un adulto de confianza de la escuela o de tu familia.',
+    urgente: true,
+    botones: [['Llamar al 911', 'tel:911'], ['Llamar a la Línea 102', 'tel:102']]
+  },
+
+  /* --- Adultos: situaciones concretas --- */
+  {
+    prioridad: true,
+    frases: ['encontre fotos de mi hija', 'encontre fotos de mi hijo', 'encontre fotos intimas', 'encontre videos en su celular', 'vi fotos desnuda', 'vi fotos desnudo'],
+    respuesta: 'Entiendo que es un golpe muy fuerte. No reenvíes, no descargues ni muestres esas imágenes a nadie: dejalas donde están. Guardá capturas de los chats sin que se vea el contenido íntimo, hablá con tu hijo o hija con calma (no es su culpa) y llevá el celular a la denuncia.',
+    botones: [['Cómo hablar con el chico', 'a_hablar'], ['Cómo denunciar', 'denuncia']]
+  },
+  {
+    prioridad: true,
+    frases: ['tiene 10 anos y celular', 'es muy chico para celular', 'a que edad le doy celular', 'le doy el celular', 'deberia sacarle las redes', 'le prohibo las redes'],
+    respuesta: 'No hay una edad exacta, pero sí algunas claves: que el celular y las redes vengan con acompañamiento, perfiles privados, control parental y charlas seguidas sobre con quién habla. Prohibir del todo suele hacer que oculten cosas; acompañar protege más.',
+    botones: [['Señales de alerta', 'prevencion']]
+  },
+  {
+    prioridad: true,
+    frases: ['la escuela no hace nada', 'el colegio no hace nada', 'el colegio no me ayuda', 'la directora no me escucha', 'en la escuela no me dan bola'],
+    respuesta: 'Si la escuela no responde, igual podés hacer la denuncia directamente en una comisaría o fiscalía: no necesitás que la escuela intervenga primero. También podés pedir orientación a la Línea 102 o al área de supervisión educativa.',
+    botones: [['Cómo denunciar', 'denuncia'], ['Llamar a la Línea 102', 'tel:102']]
+  },
+  {
+    prioridad: true,
+    frases: ['la policia no hace nada', 'la fiscalia no hace nada', 'no avanza la causa', 'no me llamaron', 'denuncie y no paso nada', 'como sigo la causa', 'como se como va la denuncia', 'numero de causa', 'quiero hablar con el fiscal'],
+    respuesta: 'Con el número de denuncia o de causa podés consultar en la fiscalía cómo avanza, y pedir hablar con quien la lleva. Si aparecen pruebas o contactos nuevos, llevalos para que los agreguen. Si te sentís desatendido, podés pedir orientación en los servicios de asistencia a la víctima.',
+    botones: [['Cómo guardar pruebas', 'pruebas']]
+  },
+  {
+    prioridad: true,
+    frases: ['va a tener que declarar', 'mi hijo tiene que declarar', 'mi hija tiene que declarar', 'camara gesell', 'lo van a interrogar', 'la van a interrogar', 'tengo que declarar yo'],
+    respuesta: 'Cuando la víctima es menor, en Argentina suele declarar una sola vez en una Cámara Gesell: una sala preparada, con profesionales especializados, para que no tenga que repetir su relato muchas veces. Podés preguntar en la fiscalía cómo será y acompañarlo o acompañarla.',
+    botones: [['Cómo hablar con el chico', 'a_hablar']]
+  },
+  {
+    prioridad: true,
+    frases: ['no se si denunciar', 'vale la pena denunciar', 'para que denunciar', 'no quiero denunciar', 'me da miedo denunciar', 'no quiero problemas', 'no quiero exponer a mi hijo', 'no quiero exponer a mi hija'],
+    respuesta: 'Es entendible tener dudas. Denunciar sirve para frenar al acosador (muchas veces tiene varias víctimas), para que se investigue y para proteger a tu hijo o hija. Los datos de un menor se cuidan durante todo el proceso. Si no estás seguro, podés pedir orientación primero a la Línea 102.',
+    botones: [['Cómo denunciar', 'denuncia'], ['Llamar a la Línea 102', 'tel:102']]
+  },
+  {
+    prioridad: true,
+    frases: ['hablo con los padres del chico', 'hablo con la familia del acosador', 'le digo a sus padres', 'conozco a la familia', 'sus padres son conocidos'],
+    respuesta: 'Mejor no hablar con el acosador ni con su familia: pueden borrar pruebas o presionar a tu hijo o hija. Guardá todo y hacé la denuncia; la autoridad se encarga de lo demás.',
+    botones: [['Cómo denunciar', 'denuncia']]
+  },
+
+  /* --- Escuela y prevención --- */
+  {
+    frases: ['charla en la escuela', 'taller de grooming', 'material para padres', 'como enseno grooming', 'actividad para alumnos', 'como prevengo en la escuela', 'campana de prevencion'],
+    respuesta: 'Para prevenir en la escuela funcionan las charlas con ejemplos reales, hablar de privacidad y de pedir ayuda sin culpa, y que los chicos sepan a quién recurrir. Esta misma página se puede mostrar en clase: tiene las señales de alerta, qué hacer y dónde denunciar.',
+    botones: [['Señales de alerta', 'prevencion']]
+  },
+
+  /* --- Cierre y ánimo --- */
+  {
+    frases: ['me siento mejor', 'ya estoy mejor', 'me tranquilice', 'me ayudo mucho', 'ahora entiendo', 'ya entendi', 'perfecto entendi'],
+    respuesta: 'Me alegra mucho. Hiciste muy bien en pedir ayuda. Recordá los pasos: no responder, guardar las pruebas, contarle a un adulto y denunciar. Si pasa algo nuevo, volvé cuando quieras.'
+  },
+  {
+    frases: ['no puedo', 'no puedo hacerlo', 'es mucho', 'no voy a poder', 'no me sale', 'no tengo fuerzas'],
+    respuesta: 'Está bien sentirlo así. No tenés que hacer todo de una vez: el primer paso es solo contárselo a una persona de confianza. Ella te puede ayudar con el resto. Si no tenés a quién, la Línea 102 te acompaña.',
+    botones: [['No me animo a contarle a nadie', 'j_contar'], ['Llamar a la Línea 102', 'tel:102']]
+  },
+  {
+    frases: ['no se', 'ni idea', 'no estoy seguro', 'no estoy segura', 'capaz', 'puede ser', 'mas o menos'],
+    respuesta: 'No pasa nada si no estás seguro o segura. Contame lo que sí sabés: ¿alguien te escribió, te pidió algo o te hizo sentir incómodo o incómoda?',
+    botones: B_CONSULTAS
   }
 
 ];
