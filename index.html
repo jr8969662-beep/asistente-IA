@@ -48,6 +48,7 @@ button,a.chip{font:inherit;cursor:pointer}
 .placa b{font-size:13px;letter-spacing:.04em}
 .placa small{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--soft)}
 .placa small::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(60,207,142,.18)}
+.selvoz{max-width:150px;cursor:pointer}@media(max-width:820px){.selvoz{max-width:96px}}
 .voz{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:6px;min-height:32px;padding:3px 10px;font-size:12.5px;font-weight:600}
 .sin3d .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 .sin3d .stage{min-height:64px}.sin3d .stage::before{display:none}
@@ -121,6 +122,8 @@ button,a.chip{font:inherit;cursor:pointer}
     <div class="placa">
       <div><b>LEO</b><small id="estado">Disponible</small></div>
       <button class="voz" id="bvoz" type="button" aria-pressed="true">Voz activada</button>
+      <label class="oculto" for="selVoz">Elegir voz</label>
+      <select class="voz selvoz" id="selVoz" title="Elegir la voz de Leo"></select>
     </div>
   </section>
 
@@ -365,20 +368,62 @@ const abajo=()=>requestAnimationFrame(()=>msgs.scrollTop=msgs.scrollHeight);
 
 /* ---------- Voz ---------- */
 function cargarVoces(){if(synth)voces=synth.getVoices().filter(v=>/^es/i.test(v.lang))}
-if(synth){cargarVoces();synth.onvoiceschanged=cargarVoces}
+if(synth){cargarVoces();synth.onvoiceschanged=()=>{cargarVoces();llenarSelector()}}
 const PREF=['es-AR','es-419','es-US','es-MX','es-ES'];
+/* Elige la voz más natural disponible. Las voces "Natural"/"Online" (Edge) y las de Google
+   suenan mucho menos robóticas que las voces básicas del sistema. */
+const HOMBRES=/tom[aá]s|jorge|diego|pablo|juan|carlos|enrique|ra[uú]l|gonzalo|alvaro|álvaro|jorge|andr[eé]s|gerardo|liberto|dario|darío|male|hombre/i;
+function puntaje(v){
+  let p=0;const n=v.name,l=v.lang.replace('_','-');
+  if(/natural|neural|online|premium|enhanced|mejorad/i.test(n))p+=60;
+  if(/google/i.test(n))p+=35;
+  if(/compact|espeak|e-speak/i.test(n))p-=40;
+  if(l==='es-AR')p+=25;else if(['es-419','es-US','es-MX','es-CO','es-CL','es-UY'].includes(l))p+=15;else if(l==='es-ES')p+=5;
+  if(HOMBRES.test(n)&&!/female|mujer/i.test(n))p+=12;
+  if(!v.localService)p+=3;
+  return p;
+}
+let vozElegida='';try{vozElegida=localStorage.getItem('leo-voz-nombre')||''}catch(e){}
 function elegirVoz(){
-  for(const p of PREF){const v=voces.find(v=>v.lang.replace('_','-')===p&&/male|hombre|jorge|diego|pablo|juan|carlos|enrique|raul|tomas/i.test(v.name)&&!/female/i.test(v.name));if(v)return v}
-  for(const p of PREF){const v=voces.find(v=>v.lang.replace('_','-')===p);if(v)return v}
-  return voces[0]||null;
+  if(!voces.length)return null;
+  const fija=vozElegida&&voces.find(v=>v.name===vozElegida);if(fija)return fija;
+  return voces.slice().sort((a,b)=>puntaje(b)-puntaje(a))[0];
+}
+function llenarSelector(){
+  const sel=document.getElementById('selVoz');if(!sel)return;
+  const lista=voces.slice().sort((a,b)=>puntaje(b)-puntaje(a));
+  sel.innerHTML='';
+  const o0=document.createElement('option');o0.value='';o0.textContent='Voz: automática';sel.append(o0);
+  lista.forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name.replace(/^Microsoft /,'').replace(/ - Spanish.*$/,'')+' · '+v.lang;sel.append(o)});
+  sel.value=vozElegida&&lista.some(v=>v.name===vozElegida)?vozElegida:'';
 }
 function pintarVoz(){bvoz.textContent=voz?'Voz activada':'Voz desactivada';bvoz.setAttribute('aria-pressed',voz);bvoz.title=voz?'Apagar la voz':'Activar la voz'}
 function desbloquear(){if(desbloqueado)return;desbloqueado=true;if(synth)synth.speak(new SpeechSynthesisUtterance(''));A().desbloquear&&A().desbloquear()}
 
-function decir(texto,miTurno){
-  if(miTurno!==turno||!desbloqueado)return Promise.resolve();
+/* Adapta el texto para que suene como se habla (números, siglas, abreviaturas) */
+function paraHablar(t){
+  return t.replace(/0800-999-0091/g,'cero ochocientos, nueve nueve nueve, cero cero nueve uno')
+    .replace(/\(011\) 5275-1135/g,'cero once, cincuenta y dos setenta y cinco, once treinta y cinco')
+    .replace(/\b911\b/g,'nueve once').replace(/\bLínea 102\b/gi,'Línea ciento dos').replace(/\b102\b/g,'ciento dos')
+    .replace(/\bDNI\b/g,'de ene i').replace(/\bLey 26\.904\b/g,'Ley veintiséis novecientos cuatro').replace(/\bLey 27\.590\b/g,'Ley veintisiete quinientos noventa')
+    .replace(/\bLey 26\.061\b/g,'Ley veintiséis cero sesenta y uno').replace(/\bart\. ?131\b/gi,'artículo ciento treinta y uno')
+    .replace(/["“”]/g,'').replace(/\s*—\s*/g,', ').replace(/\s+/g,' ').trim();
+}
+/* Habla de a una frase por vez: suena con pausas más naturales y la boca sigue mejor */
+async function decir(texto,miTurno){
+  if(miTurno!==turno||!desbloqueado)return;
+  const frases=paraHablar(texto).match(/[^.!?¿¡]+[.!?]*|[¿¡][^?!]+[?!]/g)||[texto];
+  for(const f of frases){if(miTurno!==turno)return;const t=f.trim();if(t)await decirFrase(t,miTurno)}
+}
+function decirFrase(texto,miTurno){
+  if(miTurno!==turno)return Promise.resolve();
   let u=null;
-  if(voz&&synth&&desbloqueado){u=new SpeechSynthesisUtterance(texto);const v=elegirVoz();if(v){u.voice=v;u.lang=v.lang}else u.lang='es-AR';u.rate=1.02;u.pitch=.95}
+  if(voz&&synth&&desbloqueado){
+    u=new SpeechSynthesisUtterance(texto);const v=elegirVoz();
+    if(v){u.voice=v;u.lang=v.lang}else u.lang='es-AR';
+    const natural=v&&/natural|neural|online|google|premium|enhanced/i.test(v.name);
+    u.rate=natural?1:0.96;u.pitch=1;
+  }
   estado.textContent='Hablando…';
   const fin=()=>{if(miTurno===turno)estado.textContent='Disponible'};
   if(A().ok)return A().speak(texto,u).then(fin);
@@ -426,15 +471,24 @@ async function responder(id,extra){
   burbuja(n);
   A().mood(n.a?'seria':'feliz');
   if(extra)await decir(extra,miTurno);
-  await decir(n.t,miTurno);
-  if(n.p)await decir(n.p,miTurno);
+  await decir(introHablada(n),miTurno);
 }
+/* Lo que Leo dice al responder: una introducción natural, no el título como cartel */
+function introHablada(n){
+  const abre=n.a?['Esto es importante.','Escuchame bien.','Vamos a actuar rápido.']:['Entiendo.','Bien, te ayudo.','Está bien, vamos por partes.','Gracias por contarme.'];
+  const a=abre[Math.floor(Math.random()*abre.length)];
+  let t=n.p?n.p:n.t+'.';
+  if(n.s)t+=n.s.length>3?' Te dejo los pasos acá. Si querés, te los leo.':' '+n.s.map((x,i)=>(i?'Después, ':'Primero, ')+minus(x)).join(' ');
+  return a+' '+t;
+}
+function minus(x){return x.charAt(0).toLowerCase()+x.slice(1)}
 async function leerPasos(n,ol){
   callar();const miTurno=turno;const lis=ol.querySelectorAll('li');
   for(let i=0;i<n.s.length;i++){
     if(miTurno!==turno)return;
     lis.forEach(l=>l.classList.remove('on'));lis[i].classList.add('on');
-    await decir(`Paso ${i+1}. ${n.s[i]}`,miTurno);await espera(200);
+    const con=i===0?'Primero, ':i===n.s.length-1?'Y por último, ':['Después, ','También, ','Además, ','Otra cosa importante: '][(i-1)%4];
+    await decir(con+minus(n.s[i]),miTurno);await espera(250);
   }
   lis.forEach(l=>l.classList.remove('on'));
   if(n.box&&miTurno===turno)await decir(n.box,miTurno);
@@ -564,6 +618,9 @@ if(SR){
   };
 }
 
+const selVoz=document.getElementById('selVoz');llenarSelector();
+selVoz.onchange=()=>{vozElegida=selVoz.value;try{localStorage.setItem('leo-voz-nombre',vozElegida)}catch(e){};desbloquear();callar();const t=turno;
+  decir('Hola, soy Leo. ¿Así me escuchás bien?',t)};
 bvoz.onclick=()=>{voz=!voz;try{localStorage.setItem('leo-voz',voz?'1':'0')}catch(e){};pintarVoz();if(!voz)callar();else desbloquear()};
 stage.addEventListener('click',()=>{desbloquear();A().saludo()});
 document.getElementById('salir').addEventListener('click',()=>{callar();msgs.innerHTML='';location.replace('https://www.google.com.ar')});
