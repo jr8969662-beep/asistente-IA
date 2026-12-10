@@ -1,7 +1,7 @@
 # Asistente Grooming Salta
 
 Guía interactiva gratuita, sin IA, para saber qué hacer ante un caso de grooming en Salta.
-La presenta **Leo**, un oficial animado en 2D que habla en voz alta, mueve la boca sincronizada con la voz, parpadea, saluda con la mano y sigue el cursor con la mirada.
+La presenta **Leo**, un oficial animado con relieve 3D (gira con volumen y luz siguiendo el cursor) que habla en voz alta, mueve la boca sincronizada con la voz, parpadea, saluda con la mano y sigue el cursor con la mirada.
 Se instala en el celular y funciona sin internet.
 
 Publicada con GitHub Pages: `https://jr8969662-beep.github.io/asistente-IA/`
@@ -9,7 +9,8 @@ Publicada con GitHub Pages: `https://jr8969662-beep.github.io/asistente-IA/`
 ## Archivos
 - `index.html`: la app (diseño, chat, guía y animación de Leo).
 - `entrenamiento.js`: las respuestas que Leo sabe dar (se edita fácil, ver abajo).
-- `leo/`: las piezas de la imagen de Leo: `leo-base.webp` (cuerpo, sin fondo), `leo-brazo.webp` (brazo que saluda) y `leo-iris*.webp` (ojos que siguen el cursor). La boca se dibuja en vivo.
+- `leo/`: las piezas de la imagen de Leo: `leo-base.webp` (cuerpo, sin fondo), `leo-brazo.webp` (brazo que saluda), `leo-iris*.webp` (ojos que siguen el cursor) y `leo-relieve.png` / `leo-brazo-relieve.png` (mapas de profundidad para el 3D). La boca se dibuja en vivo.
+- `leo/leo3d.mjs`: el motor 3D compactado (WebGL). Su fuente legible está en `fuente/leo3d.src.mjs`, con las instrucciones para regenerarlo. Si un equipo no soporta WebGL, Leo se muestra en 2D automáticamente.
 - `modules/lipsync-es.mjs`: convierte el texto en formas de boca en español.
 - `manifest.json`, `sw.js`, íconos: instalación y modo sin internet.
 
@@ -46,5 +47,6 @@ En `index.html`, buscá `const N={`. Cada pantalla tiene `t` (título), `p` (int
 
 ## Créditos y licencias
 - Ilustración de Leo: aportada por el autor del proyecto.
+- Three.js (licencia MIT), incluido dentro de `leo/leo3d.mjs`.
 - `lipsync-es.mjs` sigue el formato de los módulos de lip-sync de TalkingHead (Mika Suominen, licencia MIT).
 - La voz es la del navegador del usuario (Web Speech API): no tiene costo ni envía datos a terceros desde la app.

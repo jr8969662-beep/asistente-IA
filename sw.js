@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que funcione sin internet.
 // Cuando cambies algo en la página, subí el número de versión (v1 -> v2).
-const CACHE = 'grooming-salta-v14';
+const CACHE = 'grooming-salta-v15';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -11,9 +11,12 @@ const ARCHIVOS = [
   './icon-512.png',
   './modules/lipsync-es.mjs',
   './leo/leo-base.webp',
+  './leo/leo-brazo-relieve.png',
   './leo/leo-brazo.webp',
   './leo/leo-irisL.webp',
-  './leo/leo-irisR.webp'
+  './leo/leo-irisR.webp',
+  './leo/leo-relieve.png',
+  './leo/leo3d.mjs'
 ];
 
 self.addEventListener('install', e => {
