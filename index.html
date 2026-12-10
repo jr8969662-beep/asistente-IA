@@ -382,10 +382,10 @@ async function leerPasos(n,ol){
   lis.forEach(l=>l.classList.remove('on'));
   if(n.box&&miTurno===turno)await decir(n.box,miTurno);
 }
-async function textoSimple(txt,chips){
+async function textoSimple(txt,chips,alerta){
   callar();const miTurno=turno;
   await escribiendo(600);if(miTurno!==turno)return;
-  burbuja({p:txt,go:chips});
+  burbuja({p:txt,go:chips,a:alerta?1:0});A().mood(alerta?'seria':'feliz');
   await decir(txt,miTurno);
 }
 
@@ -394,7 +394,7 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[
 const TEMAS={
   emergencia:['peligro','urgente','ahora mismo','esta aca','esta afuera','me esta esperando','me espera','viene a mi casa','viene para aca','sabe donde vivo','me quiere hacer dano','me va a hacer dano','lastimar','matar','auxilio','socorro','me siguio','me sigue','se lo llevo','se fue con','no vuelve','desaparec'],
   extorsion:['amenaz','extors','chantaj','publicar','publica','subir las fotos','subirlas','difundir','escrache','pasarle a todos','mandarle a mis','si no le mando','si no le paso','pagar','plata','dinero','transfer','me obliga','me presiona'],
-  encuentro:['encontrar','encuentro','verme','vernos','juntarnos','conocernos','en persona','cita','quedamos','quede','quiere que vaya','me invito','salir con','pasar a buscar','me busca'],
+  encuentro:['quiere ver','me quiere ver','nos veamos','que nos veamos','verla','verlo','encontrar','encuentro','verme','vernos','juntarnos','conocernos','en persona','cita','quedamos','quede','quiere que vaya','me invito','salir con','pasar a buscar','me busca'],
   fotos:['foto','video','desnud','intim','pack','nude','camara','sin ropa','sacarme','que me saque','imagen','sexting','partes'],
   contar:['no me animo','miedo','verguenza','culpa','no se como decir','no se como contar','contarle','mis papas','mis viejos','me van a retar','me van a sacar el celu','nadie me cree','estoy solo','estoy sola'],
   hablar:['como le hablo','como hablo con','como le digo','como le pregunto','hablar con mi hij','no me quiere contar','no quiere contar','como lo encaro','como la encaro'],
@@ -404,13 +404,13 @@ const TEMAS={
   raro:['raro','secreto','regalo','recarga','extrano','desconocido','me habla','me escribe','le escribe','le habla','mensajes','chat','instagram','tiktok','whatsapp','facebook','discord','roblox','free fire','juego online','perfil falso','mayor que','un grande','un adulto','me dice linda','me dice lindo','halag']
 };
 const ADULTO=['mi hij','mi nen','mi sobrin','mi niet','mi alumn','mi herman','soy la mama','soy el papa','soy mama','soy papa','soy docente','soy profe','soy maestr','mi chico','mi nena','a mi hijo','a mi hija','le escribe','le habla','le pide','le mando','lo amenaza','la amenaza','le saca'];
-const JOVEN=['me escribe','me habla','me pide','me mando','me amenaza','me dice','tengo 1','soy chic','soy adolescente','mis papas','mis viejos','mi mama','mi papa','me obliga','le mande','le pase','me saque'];
+const JOVEN=['no me animo','me da verguenza','me escribe','me habla','me pide','me mando','me amenaza','me dice','tengo 1','soy chic','soy adolescente','mis papas','mis viejos','mi mama','mi papa','me obliga','le mande','le pase','me saque'];
 const tiene=(s,lista)=>lista.reduce((n,k)=>n+(s.includes(k)?1:0),0);
 
 function entender(txt){
   const s=' '+norm(txt)+' ';
-  if(/^\s*(hola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|hey|que tal)\b/.test(s.trim())&&s.trim().split(' ').length<=4)return {tipo:'saludo'};
-  if(/\b(gracias|muchas gracias|genial|ok gracias)\b/.test(s)&&s.trim().split(' ').length<=5)return {tipo:'gracias'};
+  const esSaludo=/^\s*(hola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|hey|que tal)\b/.test(s.trim())&&s.trim().split(' ').length<=4;
+  const esGracias=/\b(gracias|muchas gracias|genial|ok gracias)\b/.test(s)&&s.trim().split(' ').length<=5;
   if(/\b(adulto|adulta|soy grande|padre|madre|docente)\b/.test(s)&&s.trim().split(' ').length<=4)return {tipo:'nodo',id:'adulto'};
   if(/\b(soy chico|soy chica|adolescente|soy menor|tengo 1\d)\b/.test(s)&&s.trim().split(' ').length<=5)return {tipo:'nodo',id:'joven'};
   if(/\b(no|nada)\b/.test(s)&&s.trim().split(' ').length<=2&&actual==='inicio')return {tipo:'nodo',id:'perfil'};
@@ -423,7 +423,7 @@ function entender(txt){
   const PESO={extorsion:3,encuentro:3,fotos:2.8,hablar:2.5,contar:2,denuncia:2,pruebas:2,prevencion:1.8,raro:1};
   let mejor=null,max=0;
   for(const k in PESO){if(!p[k])continue;const v=PESO[k]*(1+.15*(p[k]-1));if(v>max){max=v;mejor=k}}
-  if(!mejor)return {tipo:'nada'};
+  if(!mejor)return esSaludo?{tipo:'saludo'}:esGracias?{tipo:'gracias'}:{tipo:'nada'};
   const mapa={
     extorsion:{adulto:'a_extorsion',joven:'j_extorsion'},encuentro:{adulto:'a_encuentro',joven:'j_encuentro'},
     fotos:{adulto:'a_fotos',joven:'j_fotos'},raro:{adulto:'a_sospecha',joven:'j_raro'},
@@ -442,12 +442,14 @@ function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m)return n;i
   return prev[n]}
 const ENT=(window.ENTRENAMIENTO||[]).filter(e=>e&&e.frases&&e.respuesta).map(e=>({e,fr:e.frases.map(norm).filter(Boolean)}));
 function buscarEntrenamiento(txt){
-  const s=norm(txt);if(!s)return null;const corto=s.split(' ').length<=6;let mejor=null,max=0;
+  const s=norm(txt);if(!s)return null;const toks=s.split(' '),corto=toks.length<=6;let mejor=null,max=0;
+  const esta=w=>toks.includes(w);
   for(const {e,fr} of ENT)for(const p of fr){
-    let v=0;
+    let v=0;const pt=p.split(' ');
     if(s===p)v=200+p.length;
-    else if(corto&&Math.max(s.length,p.length)>=3){const L=Math.max(s.length,p.length),d=lev(s,p);if(1-d/L>=.8||(L<=5&&d<=1))v=150+p.length}
+    else if(toks.length<=2&&pt.length<=2&&Math.max(s.length,p.length)>=3&&(()=>{const L=Math.max(s.length,p.length),d=lev(s,p);return 1-d/L>=.8||(L<=5&&d<=1)})())v=150+p.length;
     else if((' '+s+' ').includes(' '+p+' '))v=p.length;
+    else if(pt.length>=2&&pt.every(esta))v=p.length*.9;
     if(v>max){max=v;mejor={e,exacto:v>=150}}
   }
   return mejor;
@@ -460,9 +462,11 @@ async function recibir(txt){
   if(pendiente){const s=norm(txt);const q=/adult|grande|mama|papa|docente|profe|madre|padre/.test(s)?'adulto':/chic|adolesc|menor|joven|nene|nena|tengo/.test(s)?'joven':null;
     if(q){perfil=q;const id=pendiente[q];pendiente=null;return responder(id)}}
   const r=entender(txt),ent=buscarEntrenamiento(txt);
+  // Riesgo para la vida: siempre primero
+  if(ent&&ent.e.urgente)return textoSimple(ent.e.respuesta,ent.e.botones,true);
   if(r.tipo==='nodo'&&r.id==='emergencia')return responder('emergencia');
-  // Lo entrenado gana si coincide casi exacto, o si no se detectó ningún tema de la guía
-  if(ent&&(ent.exacto||r.tipo==='nada'||r.tipo==='saludo'||r.tipo==='gracias'))return textoSimple(ent.e.respuesta,ent.e.botones);
+  // Lo entrenado gana si coincide casi exacto, si está marcado con prioridad, o si no se detectó ningún tema de la guía
+  if(ent&&(ent.exacto||ent.e.prioridad||r.tipo==='nada'||r.tipo==='saludo'||r.tipo==='gracias'))return textoSimple(ent.e.respuesta,ent.e.botones);
   if(r.tipo==='saludo')return textoSimple('Hola. Contame con tus palabras qué está pasando, o elegí una consulta.',N.perfil.go);
   if(r.tipo==='gracias')return textoSimple('De nada. Si necesitás algo más, escribime. Y recordá: si hay peligro, llamá al 911.',[['Volver al inicio','inicio']]);
   if(r.tipo==='quien'){pendiente=r.tema;return textoSimple('Entiendo. Para orientarte mejor: ¿sos una persona adulta o sos chico, chica o adolescente?',[['Soy adulto o adulta','x_adulto'],['Soy chico, chica o adolescente','x_joven']])}

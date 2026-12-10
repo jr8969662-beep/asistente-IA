@@ -50,6 +50,8 @@ Abrí `entrenamiento.js`. Cada bloque es una respuesta:
 - No hace falta poner tildes ni mayúsculas; Leo tolera errores chicos ("ola", "grasias").
 - Para agregar uno, copiá un bloque, pegalo antes del `];` final y cambiá frases y respuesta (con la coma entre bloques).
 - Si alguien escribe algo de peligro ("me está esperando"), Leo siempre va primero a la pantalla de emergencia.
+- `prioridad: true` hace que esa respuesta gane aunque el mensaje también hable de otro tema de la guía; `urgente: true` es para riesgo de vida (gana siempre y se muestra en rojo).
+- Ya trae unas 50 respuestas y 350 frases: emociones (culpa, miedo, vergüenza), riesgo de suicidio o autolesión, perfiles falsos, "es mi novio", regalos y recargas, videollamadas, cuentas hackeadas, pruebas borradas, dudas sobre la denuncia, docentes, amigos, familiares acosadores, apps y control parental.
 - Después de cambiarlo, subí la versión en `sw.js` para que los celulares se actualicen.
 - En GitHub lo podés editar directo desde la web: abrí el archivo, tocá el lápiz ✏️, cambiá y "Commit changes".
 
